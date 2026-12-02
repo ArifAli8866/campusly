@@ -4,6 +4,7 @@ import { Building2, Compass, Layers, MessageSquare, PenLine, Users } from "lucid
 
 import { BRAND } from "@/components/brand";
 import { JoinButton } from "@/components/content/join-button";
+import { MuteButton } from "@/components/content/mute-button";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
@@ -87,10 +88,11 @@ export default async function JoinedCommunitiesPage() {
                     <Link href={`/channels/${channel.channel_slug}`}>View Feed</Link>
                   </Button>
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/compose`}>
+                    <Link href="/compose" aria-label="Write a post">
                       <PenLine className="size-3.5" />
                     </Link>
                   </Button>
+                  <MuteButton channelId={channel.channel_id} initialMuted={channel.is_muted} />
                   <JoinButton
                     channelId={channel.channel_id}
                     channelSlug={channel.channel_slug}
