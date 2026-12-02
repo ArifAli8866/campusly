@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { PostBody } from "@/components/content/post-body";
 import { ReportDialog } from "@/components/content/report-dialog";
+import { useIsOwner } from "@/components/viewer-context";
 import { Avatar, Badge, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/fields";
@@ -195,6 +196,7 @@ function CommentRow({
   const [body, setBody] = useState(comment.body);
   const [draft, setDraft] = useState(comment.body);
   const [editedAt, setEditedAt] = useState(comment.edited_at);
+  const isOwner = useIsOwner(comment.author_id);
   const router = useRouter();
 
   // An anonymous comment exposes nothing: the RPC already nulled author fields.
@@ -266,12 +268,15 @@ function CommentRow({
                   {name}
                 </Link>
               ) : (
-                <span className="font-semibold text-muted-foreground">Anonymous</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
+                  <EyeOff className="size-3" aria-hidden />
+                  Anonymous
+                </span>
               )}
 
-              {comment.is_anonymous ? (
-                <Badge variant="neutral" size="sm" className="gap-1">
-                  <EyeOff className="size-2.5" aria-hidden /> Anonymous
+              {isOwner ? (
+                <Badge variant="subtle" size="sm">
+                  You
                 </Badge>
               ) : null}
 
@@ -354,21 +359,24 @@ function CommentRow({
                 {comment.viewer_can_manage ? (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setDraft(body);
-                        setEditing(true);
-                      }}
-                    >
-                      <Pencil /> Edit comment
-                    </DropdownMenuItem>
+                    {/* Only the author may edit; moderators can remove but never rewrite. */}
+                    {isOwner ? (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setDraft(body);
+                          setEditing(true);
+                        }}
+                      >
+                        <Pencil /> Edit comment
+                      </DropdownMenuItem>
+                    ) : null}
                     <ConfirmDialog
                       trigger={
                         <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
-                          <Trash2 /> Delete comment
+                          <Trash2 /> {isOwner ? "Delete comment" : "Remove comment (moderator)"}
                         </DropdownMenuItem>
                       }
-                      title="Delete this comment?"
+                      title={isOwner ? "Delete this comment?" : "Remove this comment as a moderator?"}
                       description="It will be removed from the thread. The moderation record is kept."
                       confirmLabel="Delete"
                       loading={isPending}

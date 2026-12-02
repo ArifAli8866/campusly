@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import { PostBody } from "@/components/content/post-body";
 import { PollCard } from "@/components/content/poll-card";
+import { useIsOwner } from "@/components/viewer-context";
 import { ReportDialog } from "@/components/content/report-dialog";
 import { Avatar, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,7 @@ export function PostCard({
   const [likeCount, setLikeCount] = useOptimistic(post.like_count, (state, delta: number) => Math.max(state + delta, 0));
 
   const isAnonymous = post.is_anonymous;
+  const isOwner = useIsOwner(post.author_id);
   // `author_id` is null for other people's anonymous posts — by construction,
   // not by a CSS trick. There is nothing to accidentally reveal.
   const authorName = isAnonymous ? "Anonymous" : (post.author_display_name ?? "Student");
@@ -179,19 +181,15 @@ export function PostCard({
                 {authorName}
               </Link>
             ) : (
-              <span className="font-semibold text-muted-foreground">Anonymous</span>
-            )}
-
-            {authorUsername ? (
-              <span className="text-muted-foreground">@{authorUsername}</span>
-            ) : (
-              <Badge variant="neutral" size="sm" className="gap-1">
-                <EyeOff className="size-2.5" aria-hidden />
+              <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
+                <EyeOff className="size-3.5" aria-hidden />
                 Anonymous
-              </Badge>
+              </span>
             )}
 
-            {isAnonymous && post.viewer_can_manage ? (
+            {authorUsername ? <span className="text-muted-foreground">@{authorUsername}</span> : null}
+
+            {isOwner ? (
               <Badge variant="subtle" size="sm">
                 You
               </Badge>
@@ -233,18 +231,21 @@ export function PostCard({
             <DropdownMenuContent>
               {post.viewer_can_manage ? (
                 <>
-                  <DropdownMenuItem asChild>
-                    <Link href={`/p/${post.id}/edit`}>
-                      <Pencil /> Edit post
-                    </Link>
-                  </DropdownMenuItem>
+                  {/* Only the author may edit; moderators can remove but never rewrite. */}
+                  {isOwner ? (
+                    <DropdownMenuItem asChild>
+                      <Link href={`/p/${post.id}/edit`}>
+                        <Pencil /> Edit post
+                      </Link>
+                    </DropdownMenuItem>
+                  ) : null}
                   <ConfirmDialog
                     trigger={
                       <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
-                        <Trash2 /> Delete post
+                        <Trash2 /> {isOwner ? "Delete post" : "Remove post (moderator)"}
                       </DropdownMenuItem>
                     }
-                    title="Delete this post?"
+                    title={isOwner ? "Delete this post?" : "Remove this post as a moderator?"}
                     description="It will be removed from every feed. Moderation history is retained for safety."
                     confirmLabel="Delete"
                     loading={isPending}
@@ -254,7 +255,7 @@ export function PostCard({
                 </>
               ) : null}
 
-              {!isAnonymous && post.author_id && !post.viewer_can_manage ? (
+              {!isAnonymous && post.author_id && !isOwner ? (
                 <ConfirmDialog
                   trigger={
                     <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
@@ -292,7 +293,7 @@ export function PostCard({
       {removed ? (
         <div className="mt-3 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           This post is {post.moderation_status === "hidden" ? "hidden pending review" : "no longer visible"}.
-          {post.viewer_can_manage ? " Only you and moderators can see it." : ""}
+          {isOwner ? " Only you and moderators can see it." : post.viewer_can_manage ? " Only moderators can see it." : ""}
         </div>
       ) : null}
 
