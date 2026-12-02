@@ -65,8 +65,15 @@ function ident(name: string): string {
 }
 
 function qualify(table: string): string {
-  if (!IDENT.test(table)) throw new Error(`Unsafe table name rejected: ${table}`);
-  return `public.${ident(table)}`;
+  // The local auth provider reads `auth.users` / `auth.sessions`; every other
+  // table lives in `public`. Only those two schemas are ever addressable.
+  const dot = table.indexOf(".");
+  const schema = dot === -1 ? "public" : table.slice(0, dot);
+  const name = dot === -1 ? table : table.slice(dot + 1);
+  if ((schema !== "public" && schema !== "auth") || !IDENT.test(name)) {
+    throw new Error(`Unsafe table name rejected: ${table}`);
+  }
+  return `${schema}.${ident(name)}`;
 }
 
 function columnsClause(columns?: string): string {

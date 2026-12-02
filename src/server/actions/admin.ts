@@ -74,7 +74,7 @@ export async function upsertUniversityAction(formData: FormData): Promise<Action
         metadata: { entity: "university", university_id: payload.id },
       }, { returning: false }).catch(() => undefined);
 
-      revalidatePath("/admin/universities");
+      revalidatePath("/admin");
       return okWith({ id: updated[0]!.id }, "University updated.");
     }
 
@@ -88,7 +88,7 @@ export async function upsertUniversityAction(formData: FormData): Promise<Action
 
     const inserted = await context.db.insert<{ id: string }>("universities", { ...values, slug }, { columns: "id" });
 
-    revalidatePath("/admin/universities");
+    revalidatePath("/admin");
     revalidatePath("/universities");
     return okWith({ id: inserted[0]!.id }, "University added.");
   });
@@ -127,7 +127,7 @@ export async function upsertCampusAction(formData: FormData): Promise<ActionResu
     if (payload.id) {
       const updated = await context.db.update<{ id: string }>("campuses", values, { id: payload.id }, { columns: "id" });
       if (updated.length === 0) return fail("That campus no longer exists.");
-      revalidatePath("/admin/campuses");
+      revalidatePath("/admin");
       return okWith({ id: updated[0]!.id }, "Campus updated.");
     }
 
@@ -153,7 +153,7 @@ export async function upsertCampusAction(formData: FormData): Promise<ActionResu
       )
       .catch(() => undefined);
 
-    revalidatePath("/admin/campuses");
+    revalidatePath("/admin");
     revalidatePath("/universities");
     return okWith({ id: campusId }, "Campus added with its community channel.");
   });
@@ -169,7 +169,7 @@ export async function setCommunityActiveAction(
     const updated = await context.db.update("channels", { is_active: isActive }, { id: channelId }, { columns: "id" });
     if (updated.length === 0) return fail("That community no longer exists.");
 
-    revalidatePath("/admin/campuses");
+    revalidatePath("/admin");
     return ok(isActive ? "Community activated." : "Community deactivated.");
   });
 }
@@ -190,15 +190,29 @@ export async function mergeUniversitiesAction(formData: FormData): Promise<Actio
     const service = await dbService();
 
     const [source, target] = await Promise.all([
-      service.select<{ id: string; name: string; status: string }>("universities", { where: { id: payload.sourceId }, limit: 1 }),
-      service.select<{ id: string; name: string }>("universities", { where: { id: payload.targetId }, limit: 1 }),
+      service.select<{ id: string; name: string; status: string; aliases: string[] | null }>("universities", {
+        columns: "id, name, status, aliases",
+        where: { id: payload.sourceId },
+        limit: 1,
+      }),
+      service.select<{ id: string; name: string; aliases: string[] | null }>("universities", {
+        columns: "id, name, aliases",
+        where: { id: payload.targetId },
+        limit: 1,
+      }),
     ]);
     if (!source[0] || !target[0]) return fail("One of those universities no longer exists.");
 
-    // Merge the alias list so search still finds the old name, then archive.
+    // Fold the archived university's name and aliases into the kept one, so
+    // searching for the old name still lands on the surviving university.
+    const mergedAliases = Array.from(
+      new Set([...(target[0].aliases ?? []), source[0].name, ...(source[0].aliases ?? [])]),
+    ).filter((alias) => alias && alias !== target[0]!.name);
+
+    await service.update("universities", { aliases: mergedAliases }, { id: payload.targetId }, { returning: false });
     await service.update(
       "universities",
-      { aliases: [source[0].name], status: "merged", is_active: false },
+      { status: "merged", is_active: false },
       { id: payload.sourceId },
       { returning: false },
     );
@@ -210,7 +224,8 @@ export async function mergeUniversitiesAction(formData: FormData): Promise<Actio
       metadata: { entity: "university_merge", source: payload.sourceId, target: payload.targetId },
     }, { returning: false }).catch(() => undefined);
 
-    revalidatePath("/admin/universities");
+    revalidatePath("/admin");
+    revalidatePath("/universities");
     return ok(`Archived "${source[0].name}". Existing memberships and posts are unaffected.`);
   });
 }
@@ -358,7 +373,7 @@ export async function reinstateUserAction(userId: string): Promise<ActionResult>
       note: "Account reinstated",
     }, { returning: false });
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin");
     return ok("Account reinstated.");
   });
 }
@@ -384,7 +399,7 @@ export async function suspendUserAction(userId: string, reason: string): Promise
       note: reason.trim(),
     }, { returning: false });
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin");
     return ok("Account suspended.");
   });
 }
@@ -413,7 +428,7 @@ export async function setUserRoleAction(userId: string, role: "user" | "moderato
       metadata: { role },
     }, { returning: false });
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin");
     return ok(`Role set to ${role}.`);
   });
 }
