@@ -73,7 +73,7 @@ export default async function UniversitiesPage({
               type="search"
               name="q"
               defaultValue={params.q || ""}
-              placeholder="Search by name, acronym (e.g. NUST, FAST), or city…"
+              placeholder="Search NUST, FAST, Lahore…"
               className="h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {activeProvince ? <input type="hidden" name="province" value={activeProvince} /> : null}
@@ -88,7 +88,7 @@ export default async function UniversitiesPage({
       {/* Filter Chips */}
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         {/* Province Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar px-4 py-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <Link
             href={`/universities?${new URLSearchParams({
               ...(params.q ? { q: params.q } : {}),
@@ -178,7 +178,7 @@ export default async function UniversitiesPage({
       {/* Grid */}
       <div className="mt-8">
         {universities.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {universities.map((uni, idx) => (
               <UniversityCard
                 key={uni.id}

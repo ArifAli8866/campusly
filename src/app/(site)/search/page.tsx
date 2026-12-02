@@ -83,7 +83,7 @@ export default async function SearchPage({
 
       {/* Scope Filter Tabs */}
       {query ? (
-        <div className="mt-8 flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar border-b border-border/70 pb-3">
+        <div className="-mx-4 mt-8 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b px-4 sm:mx-0 sm:justify-center sm:px-0 border-border/70 pb-3">
           {[
             { id: "all", label: "All Results" },
             { id: "posts", label: "Confessions & Posts" },
@@ -96,7 +96,7 @@ export default async function SearchPage({
               <Link
                 key={tab.id}
                 href={`/search?q=${encodeURIComponent(query)}&scope=${tab.id}`}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                   isSelected
                     ? "bg-primary text-primary-foreground shadow-2xs"
                     : "border border-border/80 bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -136,7 +136,7 @@ export default async function SearchPage({
               </div>
             </Card>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Card className="p-5">
                 <div className="flex items-center gap-2.5">
                   <div className="flex size-9 items-center justify-center rounded-xl bg-accent-subtle text-accent">
@@ -191,7 +191,7 @@ export default async function SearchPage({
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Universities ({results.universities.length})
                 </h2>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {results.universities.map((uni) => (
                     <Card key={uni.id} className="p-4 hover:border-border-strong">
                       <div className="flex items-center gap-3">
@@ -221,7 +221,7 @@ export default async function SearchPage({
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Campuses ({results.campuses.length})
                 </h2>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {results.campuses.map((campus) => (
                     <Card key={campus.id} className="p-4 hover:border-border-strong">
                       <h3 className="font-semibold text-foreground text-sm">
@@ -248,7 +248,7 @@ export default async function SearchPage({
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Students ({results.users.length})
                 </h2>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {results.users.map((u) => (
                     <Card key={u.id} className="p-4">
                       <div className="flex items-center gap-3">

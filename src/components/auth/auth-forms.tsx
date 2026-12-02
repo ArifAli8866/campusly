@@ -120,7 +120,11 @@ export function SignInForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form action={submit} className="space-y-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="space-y-4">
         <Field label="Email address" htmlFor="signin-email">
           <Input
             id="signin-email"
@@ -219,7 +223,11 @@ export function SignUpForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form action={submit} className="space-y-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="space-y-4">
         <Field label="Display name" htmlFor="signup-name" hint="This is what other students will see.">
           <Input id="signup-name" name="displayName" required autoComplete="name" maxLength={60} placeholder="Ayesha Khan" />
         </Field>
@@ -331,7 +339,11 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={submit} className="space-y-4">
+    <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="space-y-4">
       <Field label="Email address" htmlFor="forgot-email">
         <Input id="forgot-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
       </Field>
@@ -377,7 +389,11 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form action={submit} className="space-y-4">
+    <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="space-y-4">
       <Field label="New password" htmlFor="reset-password" hint="At least 8 characters with a letter and a number.">
         <Input id="reset-password" name="password" type="password" required minLength={8} autoComplete="new-password" />
       </Field>

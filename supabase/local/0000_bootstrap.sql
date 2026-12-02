@@ -92,7 +92,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant execute on function auth.role() to anon, authenticated, service_role;
 grant execute on function auth.email() to anon, authenticated, service_role;
-grant select on auth.users to service_role;
+grant select, insert, update on auth.users to service_role;
 grant select, insert, update, delete on auth.sessions to service_role;
 
 -- Default privileges so that objects created by the migrations are usable by

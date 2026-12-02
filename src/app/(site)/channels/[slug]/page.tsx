@@ -199,6 +199,7 @@ export default async function ChannelPage({
           {/* In-Channel Composer (if signed in & member) */}
           {context && channel.is_member ? (
             <Composer
+              collapsible
               channels={composerChannels}
               defaultChannelId={channel.id}
               currentUser={{
@@ -223,7 +224,7 @@ export default async function ChannelPage({
           {/* Filters & Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
             {/* Category pills */}
-            <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+            <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar px-4 py-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <Link
                 href={`/channels/${channel.slug}?${new URLSearchParams({
                   sort: activeSort,

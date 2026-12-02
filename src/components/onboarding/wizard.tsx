@@ -437,7 +437,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               </NativeSelect>
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Country" htmlFor="ob-country">
                 <Input id="ob-country" value={country} readOnly className="bg-muted/50" />
               </Field>

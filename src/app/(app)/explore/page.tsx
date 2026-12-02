@@ -118,7 +118,7 @@ export default async function ExplorePage({
             </div>
 
             {/* Category tabs */}
-            <div className="flex flex-wrap items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+            <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 items-center gap-1 overflow-x-auto no-scrollbar px-4 py-0.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <Link
                 href={`/explore?sort=${activeSort}`}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium transition-all ${

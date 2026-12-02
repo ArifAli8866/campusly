@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Compass, Flame, Layers, PenLine, Sparkles } from "lucide-react";
+import { Compass, Flame, Layers, Sparkles } from "lucide-react";
 
 import { Composer, type ComposerChannel } from "@/components/content/composer";
 import { FeedView } from "@/components/content/feed-view";
@@ -57,19 +57,11 @@ export default async function HomePage() {
           <PageHeader
             title={`Hello, ${context.profile.displayName.split(" ")[0]}`}
             description="Everything from the communities you have joined, newest first."
-            actions={
-              joinedAny ? (
-                <Button asChild size="sm" className="hidden sm:inline-flex">
-                  <Link href="/compose">
-                    <PenLine /> Confess
-                  </Link>
-                </Button>
-              ) : null
-            }
           />
 
           {joinedAny ? (
             <Composer
+              collapsible
               channels={composerChannels}
               defaultChannelId={composerChannels[0]!.id}
               currentUser={{

@@ -165,7 +165,7 @@ function UniversityForm({ university, onDone }: { university: AdminUniversity | 
       <Field label="Name" htmlFor="uni-name" error={fieldErrors.name?.[0]}>
         <Input id="uni-name" name="name" defaultValue={university?.name ?? ""} required minLength={3} maxLength={200} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Abbreviation" htmlFor="uni-abbr" optional>
           <Input id="uni-abbr" name="abbreviation" defaultValue={university?.abbreviation ?? ""} maxLength={40} />
         </Field>
@@ -336,7 +336,7 @@ function CampusForm({ universityId, campus, onDone }: { universityId: string; ca
       <Field label="Campus name" htmlFor="campus-name" error={fieldErrors.name?.[0]}>
         <Input id="campus-name" name="name" defaultValue={campus?.name ?? ""} required minLength={2} maxLength={160} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="City" htmlFor="campus-city" optional>
           <Input id="campus-city" name="city" defaultValue={campus?.city ?? ""} maxLength={80} />
         </Field>
@@ -385,7 +385,7 @@ function MergeUniversities({ universities }: { universities: AdminUniversity[] }
       <InlineAlert tone="warning">
         The duplicate is archived and its name kept as a search alias. Its campuses, memberships and posts stay where they are.
       </InlineAlert>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Duplicate (archive this)" htmlFor="merge-source">
           <NativeSelect id="merge-source" value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
             <option value="">Choose…</option>

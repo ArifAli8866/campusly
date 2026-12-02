@@ -43,7 +43,11 @@ export function ReportDialog({
         title="Report to moderators"
         description="Reports are reviewed by the community's moderation team. Abuse of reporting is itself a violation."
       >
-        <form action={submit} className="space-y-4">
+        <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="space-y-4">
           <input type="hidden" name="targetType" value={targetType} />
           <input type="hidden" name="targetId" value={targetId} />
 

@@ -41,7 +41,7 @@ export default async function JoinedCommunitiesPage() {
 
       <div className="mt-8">
         {myChannels.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {myChannels.map((channel) => (
               <Card key={channel.channel_id} className="flex flex-col p-5 hover:border-border-strong">
                 <div className="flex items-start justify-between gap-3">

@@ -53,6 +53,8 @@ export interface ComposerProps {
   draftId?: string | null;
   initialBody?: string;
   defaultCategory?: string;
+  /** Inline only: start as a one-line prompt that expands on tap, so the feed stays visible. */
+  collapsible?: boolean;
   trigger?: React.ReactNode;
   onPublished?: (postId: string) => void;
 }
@@ -73,6 +75,7 @@ export function Composer({
   draftId: initialDraftId = null,
   initialBody = "",
   defaultCategory = "",
+  collapsible = false,
   trigger,
   onPublished,
 }: ComposerProps) {
@@ -80,6 +83,7 @@ export function Composer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const [open, setOpen] = useState(variant === "inline");
+  const [expanded, setExpanded] = useState(!collapsible || initialBody.length > 0);
   const [body, setBody] = useState(initialBody);
   const [channelId, setChannelId] = useState(defaultChannelId ?? channels[0]?.id ?? "");
   const [isAnonymous, setIsAnonymous] = useState(defaultAnonymous);
@@ -262,6 +266,7 @@ export function Composer({
       setShowPoll(false);
       onPublished?.(result.data!.postId);
       if (variant === "dialog") setOpen(false);
+      if (collapsible) setExpanded(false);
       router.refresh();
     });
   }
@@ -288,7 +293,11 @@ export function Composer({
   /* ----------------------------------------------------------------- render */
 
   const panel = (
-    <form action={handleSubmit} className="space-y-3">
+    <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSubmit(new FormData(event.currentTarget));
+        }} className="space-y-3">
       <input type="hidden" name="channelId" value={channelId} />
       <input type="hidden" name="isAnonymous" value={String(isAnonymous)} />
       <input type="hidden" name="category" value={category} />
@@ -331,7 +340,7 @@ export function Composer({
       </div>
 
       {/* channel + category */}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label="Community" htmlFor="composer-channel">
           <NativeSelect
             id="composer-channel"
@@ -663,6 +672,24 @@ export function Composer({
     );
   }
 
+  if (!expanded) {
+    return (
+      <div className="surface flex items-center gap-3 p-3 sm:p-4">
+        <Avatar src={currentUser.avatarUrl} name={currentUser.displayName} size="sm" />
+        <button
+          type="button"
+          onClick={() => {
+            setExpanded(true);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+          }}
+          className="min-w-0 flex-1 truncate rounded-full border border-border bg-muted/40 px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted"
+        >
+          What&rsquo;s on your mind?
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="surface p-4 sm:p-5">
       <div className="mb-3 flex items-center gap-2">
@@ -671,6 +698,11 @@ export function Composer({
         <Badge variant="subtle" size="sm" className="ml-auto">
           {isAnonymous ? "Anonymous" : "Public"}
         </Badge>
+        {collapsible && body.length === 0 ? (
+          <Button type="button" variant="ghost" size="icon-sm" onClick={() => setExpanded(false)} aria-label="Close composer">
+            <X />
+          </Button>
+        ) : null}
       </div>
       {panel}
       {previewDialog}

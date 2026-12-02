@@ -431,7 +431,11 @@ function ReplyForm({
   }
 
   return (
-    <form action={submit} className={cn("space-y-2", className)}>
+    <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className={cn("space-y-2", className)}>
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="parentId" value={parentId} />
       <input type="hidden" name="isAnonymous" value={String(isAnonymous)} />
@@ -526,7 +530,11 @@ export function CommentComposer({
   }
 
   return (
-    <form action={submit} className="surface space-y-2 p-4">
+    <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }} className="surface space-y-2 p-4">
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="isAnonymous" value={String(isAnonymous)} />
 

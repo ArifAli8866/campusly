@@ -160,7 +160,7 @@ export default async function UniversityDetailPage({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {uni.campuses.map((campus) => (
             <Card key={campus.id} className="flex flex-col p-5 hover:border-border-strong">
               <div className="flex items-start justify-between gap-3">

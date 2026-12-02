@@ -250,7 +250,7 @@ export function ProfileSettingsForm({
       {/* ---------------------------------------------------------- basics */}
       <Card className="space-y-4 p-4 sm:p-5">
         <h2 className="text-[0.9375rem] font-semibold">Basics</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Display name" htmlFor="displayName" error={errors.displayName?.[0]}>
             <Input
               id="displayName"
@@ -298,7 +298,7 @@ export function ProfileSettingsForm({
             placeholder="Type a name or abbreviation, e.g. NUST"
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="University" htmlFor="universityId" error={errors.universityId?.[0]}>
             <NativeSelect
               id="universityId"
