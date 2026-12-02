@@ -216,7 +216,7 @@ export function Composer({
     setError(null);
 
     const pollPayload =
-      showPoll && poll.question.trim().length >= 2 && poll.options.filter((o) => o.trim()).length >= 2
+      showPoll && poll.question.trim().length >= 4 && poll.options.filter((o) => o.trim()).length >= 2
         ? JSON.stringify({
             question: poll.question.trim(),
             options: poll.options.map((o) => o.trim()).filter(Boolean),

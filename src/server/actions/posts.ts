@@ -140,6 +140,16 @@ export async function updatePostAction(formData: FormData): Promise<ActionResult
 
     if (rows.length === 0) return fail("You can only edit your own posts.");
 
+    // New @handles added in the edit get notified; existing ones are
+    // de-duplicated by the unique index.
+    await recordMentions(context.db, {
+      sourceType: "post",
+      sourceId: payload.postId,
+      body: payload.body,
+      authorId: context.id,
+    });
+
+    revalidatePath(`/p/${payload.postId}`);
     revalidatePath("/home");
     return ok("Post updated.");
   });

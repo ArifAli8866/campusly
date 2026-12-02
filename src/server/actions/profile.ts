@@ -144,7 +144,7 @@ export async function updateNotificationPrefsAction(formData: FormData): Promise
         product_updates: payload.productUpdates,
       },
       { user_id: context.id },
-      { returning: false },
+      { columns: "user_id" },
     );
 
     // First save may race the provisioning trigger; upsert if nothing matched.
