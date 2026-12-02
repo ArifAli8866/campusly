@@ -108,7 +108,7 @@ where p.id = v.id;
 insert into public.user_roles (user_id, role) values
   ('28287d8d-15e3-555a-ac82-dceb44406a04', 'admin'),
   ('af7b4465-ded1-5cb5-a0e9-98a0c60e5b21', 'moderator')
-on conflict (user_id) do nothing;
+on conflict (user_id) do update set role = excluded.role;
 
 -- 4. Channel memberships (one per campus channel) -------------------------
 insert into public.channel_members (user_id, channel_id, university_id)

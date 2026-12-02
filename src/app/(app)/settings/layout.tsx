@@ -15,8 +15,8 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:py-8">
       <PageHeader title="Settings" description="Manage your profile, account security, privacy and notifications." />
-      <div className="mt-6 grid gap-6 md:grid-cols-[11rem_1fr]">
-        <aside>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[11rem_minmax(0,1fr)]">
+        <aside className="min-w-0">
           <SettingsNav />
         </aside>
         <div className="min-w-0">{children}</div>
