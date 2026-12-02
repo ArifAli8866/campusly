@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { POST_MAX_LENGTH, RATE_LIMITS } from "@/lib/constants";
+import type { Db } from "@/lib/db/interface";
 import type { PostCategory } from "@/lib/db/types";
 import { createPostSchema, draftSchema, updatePostSchema } from "@/lib/validation/schemas";
 import { requireUser } from "@/server/auth/context";
@@ -81,25 +82,16 @@ export async function createPostAction(formData: FormData): Promise<ActionResult
     const postId = inserted[0]!.id;
 
     if (payload.poll) {
-      const pollRows = await context.db.insert<{ id: string }>(
-        "polls",
-        {
-          post_id: postId,
-          question: payload.poll.question,
-          allow_multiple: payload.poll.allowMultiple,
-          anonymous_votes: payload.poll.anonymousVotes,
-          closes_at: payload.poll.closesAt ?? null,
-        },
-        { columns: "id" },
-      );
-      await context.db.insert(
-        "poll_options",
-        payload.poll.options
-          .map((label) => label.trim())
-          .filter(Boolean)
-          .map((label, index) => ({ poll_id: pollRows[0]!.id, label, position: index })),
-        { returning: false },
-      );
+      try {
+        await insertPoll(context.db, postId, payload.poll);
+      } catch (error) {
+        // Without this the post would go live without its poll while the
+        // student sees an error and retries, producing a duplicate.
+        await context.db
+          .update("posts", { deleted_at: new Date().toISOString() }, { id: postId }, { returning: false })
+          .catch(() => undefined);
+        throw error;
+      }
     }
 
     // Mentions are stored as structured rows; `mentions_notify` (migration
@@ -263,4 +255,31 @@ export async function publishDraftAction(formData: FormData): Promise<ActionResu
     revalidatePath("/drafts");
     return result;
   });
+}
+
+/* ------------------------------------------------------------------- helpers */
+
+type PollInput = NonNullable<ReturnType<typeof createPostSchema.parse>["poll"]>;
+
+/** Not exported: a "use server" module may only export Server Actions. */
+async function insertPoll(db: Db, postId: string, poll: PollInput): Promise<void> {
+  const pollRows = await db.insert<{ id: string }>(
+    "polls",
+    {
+      post_id: postId,
+      question: poll.question,
+      allow_multiple: poll.allowMultiple,
+      anonymous_votes: poll.anonymousVotes,
+      closes_at: poll.closesAt ?? null,
+    },
+    { columns: "id" },
+  );
+  await db.insert(
+    "poll_options",
+    poll.options
+      .map((label) => label.trim())
+      .filter(Boolean)
+      .map((label, index) => ({ poll_id: pollRows[0]!.id, label, position: index })),
+    { returning: false },
+  );
 }

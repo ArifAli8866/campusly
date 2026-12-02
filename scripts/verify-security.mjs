@@ -377,6 +377,35 @@ console.log("\n── Ownership checks used by edit/delete ───────
   check("non-owner edit by id touches no rows", rHijack.ok && rHijack.rows.length === 0);
 }
 
+console.log("\n── Polls and mentions (migration 0007) ───────────────────────");
+{
+  const rPoll = await asActor(pg, ALICE, `insert into public.polls (post_id, question) values ($1, 'Which slot works best?') returning id`, [PUBLIC_POST]);
+  check("author can attach a poll to their own post", rPoll.ok && rPoll.rows.length === 1, rPoll.error?.message);
+
+  if (rPoll.ok) {
+    const pollId = rPoll.rows[0].id;
+    const rOpt = await asActor(pg, ALICE, `insert into public.poll_options (poll_id, label, position) values ($1, 'Morning', 0), ($1, 'Evening', 1)`, [pollId]);
+    check("author can add poll options", rOpt.ok, rOpt.error?.message);
+    const rOptBob = await asActor(pg, BOB, `insert into public.poll_options (poll_id, label, position) values ($1, 'Injected', 2)`, [pollId]);
+    check("non-author cannot add options to someone else's poll", !rOptBob.ok);
+  }
+
+  const rPollBob = await asActor(pg, BOB, `insert into public.polls (post_id, question) values ($1, 'Hijacked poll?')`, [ANON_POST]);
+  check("non-author cannot attach a poll to someone else's post", !rPollBob.ok);
+
+  const rMention = await asActor(pg, ALICE, `insert into public.mentions (source_type, source_id, mentioned_user_id) values ('post', $1, $2)`, [PUBLIC_POST, BOB]);
+  check("author can record a mention on their own post", rMention.ok, rMention.error?.message);
+
+  const rNotif = await asActor(pg, BOB, `select type from public.notifications where recipient_id = $1 and type = 'mention_post'`, [BOB]);
+  check("mention raises a notification for the mentioned user", rNotif.ok && rNotif.rows.length > 0);
+
+  const rMentionBob = await asActor(pg, BOB, `insert into public.mentions (source_type, source_id, mentioned_user_id) values ('post', $1, $2)`, [ANON_POST, MOD]);
+  check("non-author cannot forge a mention on someone else's post", !rMentionBob.ok);
+
+  const rProbe = await asActor(pg, BOB, `select public.is_post_author($1) as mine`, [ANON_POST]);
+  check("is_post_author reveals nothing about other authors", rProbe.ok && rProbe.rows[0]?.mine === false);
+}
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 await pg.close();
 process.exit(failed === 0 ? 0 : 1);
