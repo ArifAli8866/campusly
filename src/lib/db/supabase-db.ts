@@ -50,8 +50,18 @@ class SupabaseDb implements Db {
   async rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T[]> {
     const { data, error } = await this.client.rpc(fn, args);
     if (error) translate(error);
-    if (data === null || data === undefined) return [];
-    return (Array.isArray(data) ? data : [data]) as T[];
+    // Set-returning functions come back from PostgREST as an array of rows.
+    // Scalar functions (jsonb, boolean, integer…) come back as the bare value,
+    // whereas the local adapter runs `select * from fn()` and gets one row with
+    // a column named after the function. Normalise to the local shape so every
+    // caller can read `rows[0].<fn_name>` on both backends. Without this,
+    // channel_overview, search_all, catalogue_counts, platform_stats,
+    // unread_notification_count and rate_limit_check all read `undefined` in
+    // production (every community page 404'd, search was empty, and rate
+    // limiting never triggered).
+    if (Array.isArray(data)) return data as T[];
+    if (data === null || data === undefined) return [{ [fn]: null } as T];
+    return [{ [fn]: data } as T];
   }
 
   async select<T = Record<string, unknown>>(table: string, options: SelectOptions = {}): Promise<T[]> {
