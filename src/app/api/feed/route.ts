@@ -32,6 +32,8 @@ export async function GET(request: Request) {
       sort: (sort === "following" ? "latest" : sort) as "latest" | "trending" | "most_liked" | "following" | "mentioned",
       cursor: url.searchParams.get("cursor"),
       cursorId: url.searchParams.get("cursorId"),
+      // Ranked sorts page by offset; the RPC ignores it for "latest".
+      offset: Math.min(Math.max(Number.parseInt(url.searchParams.get("offset") ?? "0", 10) || 0, 0), 1000),
       category: url.searchParams.get("category"),
       search: url.searchParams.get("q"),
       followingOnly: isFollowing,
@@ -42,7 +44,8 @@ export async function GET(request: Request) {
       posts,
       hasMore: posts.length === FEED_PAGE_SIZE,
     });
-  } catch {
+  } catch (error) {
+    console.error("[campusly] feed page failed:", error);
     return NextResponse.json(
       { error: "Could not load feed. Please try again." },
       { status: 500 },

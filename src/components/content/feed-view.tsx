@@ -51,15 +51,19 @@ export function FeedView({
       if (parsed.q) params.set("q", parsed.q);
       if (parsed.following) params.set("following", "1");
       if (cursor) {
-        params.set("cursor", cursor.createdAt);
+        // Always send ISO-8601: a Date that crossed the server boundary can
+        // arrive as "Tue Dec 01 2026 …", which Postgres cannot parse.
+        const at = new Date(cursor.createdAt);
+        params.set("cursor", Number.isNaN(at.getTime()) ? String(cursor.createdAt) : at.toISOString());
         params.set("cursorId", cursor.id);
+        params.set("offset", String(cursor.offset));
       }
 
       const response = await fetch(`/api/feed?${params.toString()}`, {
         headers: { accept: "application/json" },
       });
 
-      if (!response.ok) return { posts: [], hasMore: false };
+      if (!response.ok) throw new Error(`Feed request failed (${response.status})`);
       return (await response.json()) as { posts: PostView[]; hasMore: boolean };
     },
     [queryKey],

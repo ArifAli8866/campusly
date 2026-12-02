@@ -9,7 +9,9 @@ import { EmptyState, PostCardSkeleton } from "@/components/ui/primitives";
 import type { PostView } from "@/lib/db/types";
 
 export interface FeedFetcher {
-  (cursor: { createdAt: string; id: string } | null): Promise<{ posts: PostView[]; hasMore: boolean }>;
+  (
+    cursor: { createdAt: string; id: string; offset: number } | null,
+  ): Promise<{ posts: PostView[]; hasMore: boolean }>;
 }
 
 /**
@@ -39,6 +41,7 @@ export function Feed({
   const [posts, setPosts] = useState(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const sentinel = useRef<HTMLDivElement | null>(null);
 
   // Reset when the server sends a fresh first page (filter change, refresh).
@@ -48,24 +51,29 @@ export function Feed({
   }, [initialPosts, initialHasMore]);
 
   const loadMore = useCallback(async () => {
-    if (loading || !hasMore || posts.length === 0) return;
+    if (loading || !hasMore || failed || posts.length === 0) return;
     setLoading(true);
     try {
       const last = posts[posts.length - 1]!;
-      const result = await fetchMore({ createdAt: last.created_at, id: last.id });
-      setPosts((current) => {
-        const seen = new Set(current.map((post) => post.id));
-        return [...current, ...result.posts.filter((post) => !seen.has(post.id))];
-      });
-      setHasMore(result.hasMore);
+      // `offset` drives the ranked sorts (trending / most liked), which cannot
+      // use a created_at cursor; "latest" uses the keyset cursor.
+      const result = await fetchMore({ createdAt: last.created_at, id: last.id, offset: posts.length });
+      const seen = new Set(posts.map((post) => post.id));
+      const fresh = result.posts.filter((post) => !seen.has(post.id));
+      setPosts((current) => [...current, ...fresh]);
+      // A page with nothing new means we have caught up — stop, rather than
+      // letting the scroll sentinel request the same page forever.
+      setHasMore(result.hasMore && fresh.length > 0);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [fetchMore, hasMore, loading, posts]);
+  }, [failed, fetchMore, hasMore, loading, posts]);
 
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !hasMore) return;
+    if (!node || !hasMore || failed) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -76,7 +84,7 @@ export function Feed({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+  }, [failed, hasMore, loadMore]);
 
   function handleDeleted(postId: string) {
     setPosts((current) => current.filter((post) => post.id !== postId));
@@ -102,7 +110,14 @@ export function Feed({
       {/* Sentinel: also the accessible affordance for keyboard users. */}
       <div ref={sentinel} aria-hidden className="h-px" />
 
-      {hasMore ? (
+      {failed ? (
+        <div className="flex flex-col items-center gap-2 py-3 text-center">
+          <p className="text-xs text-muted-foreground">Could not load more posts. Check your connection.</p>
+          <Button variant="outline" size="sm" onClick={() => setFailed(false)}>
+            Try again
+          </Button>
+        </div>
+      ) : hasMore ? (
         <div className="flex justify-center py-2">
           <Button variant="outline" size="sm" onClick={loadMore} loading={loading} loadingLabel="Loading…">
             <Loader2 className={loading ? "animate-spin" : ""} /> Load more
