@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,10 +15,12 @@ import { votePollAction } from "@/server/actions/social";
  */
 export function PollCard({ poll }: { postId?: string; poll: PollView }) {
   const [isPending, startTransition] = useTransition();
-  const [votes, addVote] = useOptimistic(
-    poll.options,
-    (state, optionId: string) => state.map((o) => (o.id === optionId ? { ...o, voted: true, votes: o.votes + 1 } : o)),
-  );
+  const applyVote = (state: PollView["options"], optionId: string) =>
+    state.map((o) => (o.id === optionId ? { ...o, voted: true, votes: o.votes + 1 } : o));
+  // Optimistic state reverts when the transition ends, so the confirmed result
+  // is kept in real state — otherwise the tally vanished right after voting.
+  const [confirmed, setConfirmed] = useState(poll.options);
+  const [votes, addVote] = useOptimistic(confirmed, applyVote);
 
   const hasVoted = votes.some((option) => option.voted);
   const total = votes.reduce((sum, option) => sum + option.votes, 0);
@@ -33,7 +35,11 @@ export function PollCard({ poll }: { postId?: string; poll: PollView }) {
     startTransition(async () => {
       addVote(optionId);
       const result = await votePollAction(poll.id, optionId);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setConfirmed((current) => applyVote(current, optionId));
     });
   }
 

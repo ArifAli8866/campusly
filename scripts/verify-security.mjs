@@ -404,6 +404,31 @@ console.log("\n── Polls and mentions (migration 0007) ───────�
 
   const rProbe = await asActor(pg, BOB, `select public.is_post_author($1) as mine`, [ANON_POST]);
   check("is_post_author reveals nothing about other authors", rProbe.ok && rProbe.rows[0]?.mine === false);
+
+  // Poll voting (migration 0008).
+  if (rPoll.ok) {
+    const pollId = rPoll.rows[0].id;
+    const opts = await pg.query(`select id from public.poll_options where poll_id = $1 order by position`, [pollId]);
+    const [optA, optB] = opts.rows.map((r) => r.id);
+
+    const rVote = await asActor(pg, BOB, `insert into public.poll_votes (poll_id, option_id, user_id) values ($1, $2, $3) returning id`, [pollId, optA, BOB]);
+    check("a student can vote in a poll", rVote.ok && rVote.rows.length === 1, rVote.error?.message);
+
+    const rTwice = await asActor(pg, BOB, `insert into public.poll_votes (poll_id, option_id, user_id) values ($1, $2, $3)`, [pollId, optB, BOB]);
+    check("a single-choice poll rejects a second vote", !rTwice.ok);
+
+    const rForged = await asActor(pg, MOD, `insert into public.poll_votes (poll_id, option_id, user_id) values ($1, $2, $3)`, [pollId, optA, BOB]);
+    check("cannot vote on behalf of another user", !rForged.ok);
+
+    const other = await pg.query(`select o.id from public.poll_options o where o.poll_id <> $1 limit 1`, [pollId]);
+    if (other.rows[0]) {
+      const rMismatch = await asActor(pg, MOD, `insert into public.poll_votes (poll_id, option_id, user_id) values ($1, $2, $3)`, [pollId, other.rows[0].id, MOD]);
+      check("cannot vote with an option from a different poll", !rMismatch.ok);
+    }
+
+    const rCount = await pg.query(`select vote_count from public.poll_options where id = $1`, [optA]);
+    check("vote counter increments", rCount.rows[0]?.vote_count === 1, `got ${rCount.rows[0]?.vote_count}`);
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed\n`);
