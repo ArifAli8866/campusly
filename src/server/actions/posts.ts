@@ -9,6 +9,7 @@ import { requireUser } from "@/server/auth/context";
 import { fail, ok, okWith, runAction, type ActionResult } from "@/server/lib/results";
 import { assertRateLimit } from "@/server/lib/rate-limit";
 import { recordMentions } from "@/server/services/mentions";
+import { getOwnedPost } from "@/server/services/ownership";
 
 /**
  * Publish a confession.
@@ -127,6 +128,11 @@ export async function updatePostAction(formData: FormData): Promise<ActionResult
       category: (formData.get("category") as string) || null,
     });
 
+    // Ownership is checked through the sanitised RPC: filtering on author_id
+    // directly is rejected by the column privilege that protects anonymity.
+    const owned = await getOwnedPost(context.db, context.id, payload.postId);
+    if (!owned || owned.deleted_at) return fail("You can only edit your own posts.");
+
     const rows = await context.db.update(
       "posts",
       {
@@ -134,7 +140,7 @@ export async function updatePostAction(formData: FormData): Promise<ActionResult
         category: (payload.category as PostCategory) ?? null,
         edited_at: new Date().toISOString(),
       },
-      { id: payload.postId, author_id: context.id },
+      { id: payload.postId },
       { columns: "id" },
     );
 
@@ -150,6 +156,7 @@ export async function updatePostAction(formData: FormData): Promise<ActionResult
     });
 
     revalidatePath(`/p/${payload.postId}`);
+    revalidatePath(`/channels/${owned.channel_slug}`);
     revalidatePath("/home");
     return ok("Post updated.");
   });
@@ -160,14 +167,10 @@ export async function deletePostAction(postId: string): Promise<ActionResult> {
   return runAction(async () => {
     const context = await requireUser();
 
-    const owned = await context.db.select<{ id: string; channel_id: string }>("posts", {
-      columns: "id, channel_id",
-      where: { id: postId, author_id: context.id },
-      limit: 1,
-    });
+    const owned = await getOwnedPost(context.db, context.id, postId);
 
     const isModerator = context.role === "moderator" || context.role === "admin";
-    if (owned.length === 0 && !isModerator) {
+    if (!owned && !isModerator) {
       return fail("You can only delete your own posts.");
     }
 
@@ -179,14 +182,7 @@ export async function deletePostAction(postId: string): Promise<ActionResult> {
     );
     if (updated.length === 0) return fail("That post is no longer available.");
 
-    if (owned[0]) {
-      const channels = await context.db.select<{ slug: string }>("channels", {
-        columns: "slug",
-        where: { id: owned[0].channel_id },
-        limit: 1,
-      });
-      if (channels[0]) revalidatePath(`/channels/${channels[0].slug}`);
-    }
+    if (owned) revalidatePath(`/channels/${owned.channel_slug}`);
     revalidatePath("/home");
     return ok("Post deleted.");
   });

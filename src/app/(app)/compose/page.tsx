@@ -17,9 +17,28 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function ComposePage() {
+interface DraftRow {
+  id: string;
+  channel_id: string | null;
+  body: string;
+  is_anonymous: boolean;
+  category: string | null;
+}
+
+export default async function ComposePage({ searchParams }: { searchParams: Promise<{ draft?: string }> }) {
+  const { draft: draftParam } = await searchParams;
   const context = await requireOnboarded("/compose");
   const channels = await getMyChannels({ db: context.db, userId: context.id }, 60);
+
+  // Resuming a saved draft: RLS plus the user_id filter mean only the owner
+  // can load it. An unknown or foreign id simply opens an empty composer.
+  const draft =
+    draftParam && /^[0-9a-f-]{36}$/i.test(draftParam)
+      ? await context.db.selectOne<DraftRow>("drafts", {
+          columns: "id, channel_id, body, is_anonymous, category",
+          where: { id: draftParam, user_id: context.id },
+        })
+      : null;
 
   const composerChannels: ComposerChannel[] = channels.map((channel) => ({
     id: channel.channel_id,
@@ -37,7 +56,7 @@ export default async function ComposePage() {
       </Button>
 
       <PageHeader
-        title="Write a confession"
+        title={draft ? "Continue your draft" : "Write a confession"}
         description="Pick who can see it, then choose whether your name is attached. You can change the anonymity choice on every post."
       />
 
@@ -58,7 +77,16 @@ export default async function ComposePage() {
         ) : (
           <Composer
             channels={composerChannels}
-            defaultChannelId={composerChannels[0]!.id}
+            key={draft?.id ?? "new"}
+            defaultChannelId={
+              draft?.channel_id && composerChannels.some((c) => c.id === draft.channel_id)
+                ? draft.channel_id
+                : composerChannels[0]!.id
+            }
+            draftId={draft?.id ?? null}
+            initialBody={draft?.body ?? ""}
+            defaultAnonymous={draft?.is_anonymous ?? true}
+            defaultCategory={draft?.category ?? ""}
             currentUser={{
               displayName: context.profile.displayName,
               username: context.profile.username,

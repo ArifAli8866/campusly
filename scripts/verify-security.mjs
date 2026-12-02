@@ -355,6 +355,28 @@ console.log("\n── University and channel routing ─────────
   check("all universities in directory resolve successfully", unresolved === 0, `${unresolved} unresolved`);
 }
 
+console.log("\n── Ownership checks used by edit/delete ──────────────────────");
+
+// The app must never filter on author_id (the revoked column) — Postgres
+// rejects the whole statement. Ownership is read via get_post instead and the
+// write itself is scoped by RLS alone.
+{
+  const rFilter = await asActor(pg, ALICE, `update public.posts set body = body where id = $1 and author_id = $2 returning id`, [ANON_POST, ALICE]);
+  check("filtering posts on author_id is rejected even for the owner", !rFilter.ok);
+
+  const rOwn = await asActor(pg, ALICE, `select author_id from public.get_post($1)`, [ANON_POST]);
+  check("get_post returns author_id to the owner of an anonymous post", rOwn.rows?.[0]?.author_id === ALICE);
+
+  const rOther = await asActor(pg, BOB, `select author_id from public.get_post($1)`, [ANON_POST]);
+  check("get_post hides author_id of an anonymous post from others", rOther.ok && rOther.rows?.[0]?.author_id === null);
+
+  const rEdit = await asActor(pg, ALICE, `update public.posts set body = 'Edited: the library AC is still broken.', edited_at = now() where id = $1 returning id`, [ANON_POST]);
+  check("owner can edit their post by id (RLS scopes the write)", rEdit.ok && rEdit.rows.length === 1);
+
+  const rHijack = await asActor(pg, BOB, `update public.posts set body = 'hijacked' where id = $1 returning id`, [ANON_POST]);
+  check("non-owner edit by id touches no rows", rHijack.ok && rHijack.rows.length === 0);
+}
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 await pg.close();
 process.exit(failed === 0 ? 0 : 1);

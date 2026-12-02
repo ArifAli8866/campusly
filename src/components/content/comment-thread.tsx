@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CornerDownRight, EyeOff, Flag, Heart, MoreHorizontal, Reply, Send, Trash2 } from "lucide-react";
+import { CornerDownRight, EyeOff, Flag, Heart, MoreHorizontal, Pencil, Reply, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PostBody } from "@/components/content/post-body";
@@ -22,7 +22,7 @@ import {
 import { COMMENT_MAX_LENGTH } from "@/lib/constants";
 import type { CommentView } from "@/lib/db/types";
 import { cn, compactNumber, relativeTime } from "@/lib/utils";
-import { createCommentAction, deleteCommentAction } from "@/server/actions/comments";
+import { createCommentAction, deleteCommentAction, updateCommentAction } from "@/server/actions/comments";
 import { toggleCommentLikeAction } from "@/server/actions/social";
 
 interface CommentThreadProps {
@@ -191,6 +191,11 @@ function CommentRow({
   const [isPending, startTransition] = useTransition();
   const [liked, setLiked] = useState(comment.viewer_has_liked);
   const [likeCount, setLikeCount] = useState(comment.like_count);
+  const [editing, setEditing] = useState(false);
+  const [body, setBody] = useState(comment.body);
+  const [draft, setDraft] = useState(comment.body);
+  const [editedAt, setEditedAt] = useState(comment.edited_at);
+  const router = useRouter();
 
   // An anonymous comment exposes nothing: the RPC already nulled author fields.
   const name = comment.is_anonymous ? "Anonymous" : (comment.author_display_name ?? "Student");
@@ -207,6 +212,26 @@ function CommentRow({
         setLikeCount((count) => Math.max(count + (next ? -1 : 1), 0));
         toast.error(result.error);
       }
+    });
+  }
+
+  function saveEdit() {
+    const next = draft.trim();
+    if (!next || next === body) {
+      setEditing(false);
+      return;
+    }
+    startTransition(async () => {
+      const result = await updateCommentAction(comment.id, next);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setBody(next);
+      setEditedAt(new Date().toISOString());
+      setEditing(false);
+      toast.success(result.message ?? "Comment updated.");
+      router.refresh();
     });
   }
 
@@ -253,15 +278,36 @@ function CommentRow({
               <time dateTime={comment.created_at} className="text-muted-foreground">
                 · {relativeTime(comment.created_at)}
               </time>
-              {comment.edited_at ? <span className="text-muted-foreground">(edited)</span> : null}
+              {editedAt ? <span className="text-muted-foreground">(edited)</span> : null}
             </div>
 
             <div className="mt-1 w-full">
-              <PostBody
-                body={comment.body}
-                resolved={mentions}
-                className="[&_p]:text-[0.8125rem] [&_p]:leading-relaxed"
-              />
+              {editing ? (
+                <div className="space-y-2">
+                  <Textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value.slice(0, COMMENT_MAX_LENGTH))}
+                    onKeyDown={(event) => {
+                      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") saveEdit();
+                      if (event.key === "Escape") setEditing(false);
+                    }}
+                    rows={3}
+                    aria-label="Edit comment"
+                    autoFocus
+                    className="text-[0.8125rem]"
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={isPending}>
+                      Cancel
+                    </Button>
+                    <Button size="sm" onClick={saveEdit} loading={isPending} disabled={!draft.trim()}>
+                      Save
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <PostBody body={body} resolved={mentions} className="[&_p]:text-[0.8125rem] [&_p]:leading-relaxed" />
+              )}
             </div>
           </div>
 
@@ -289,7 +335,7 @@ function CommentRow({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                  className="h-7 w-7 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                   aria-label="Comment options"
                 >
                   <MoreHorizontal />
@@ -308,6 +354,14 @@ function CommentRow({
                 {comment.viewer_can_manage ? (
                   <>
                     <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setDraft(body);
+                        setEditing(true);
+                      }}
+                    >
+                      <Pencil /> Edit comment
+                    </DropdownMenuItem>
                     <ConfirmDialog
                       trigger={
                         <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>

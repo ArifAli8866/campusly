@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/overlays";
 import { POST_CATEGORIES, POST_MAX_LENGTH } from "@/lib/constants";
 import { cn, compactNumber } from "@/lib/utils";
-import { createPostAction, saveDraftAction } from "@/server/actions/posts";
+import { createPostAction, deleteDraftAction, saveDraftAction } from "@/server/actions/posts";
 import { searchUsersForMentionAction } from "@/server/actions/profile";
 
 export interface ComposerChannel {
@@ -52,6 +52,7 @@ export interface ComposerProps {
   variant?: "inline" | "dialog";
   draftId?: string | null;
   initialBody?: string;
+  defaultCategory?: string;
   trigger?: React.ReactNode;
   onPublished?: (postId: string) => void;
 }
@@ -69,8 +70,9 @@ export function Composer({
   defaultAnonymous = true,
   currentUser,
   variant = "inline",
-  draftId = null,
+  draftId: initialDraftId = null,
   initialBody = "",
+  defaultCategory = "",
   trigger,
   onPublished,
 }: ComposerProps) {
@@ -81,7 +83,9 @@ export function Composer({
   const [body, setBody] = useState(initialBody);
   const [channelId, setChannelId] = useState(defaultChannelId ?? channels[0]?.id ?? "");
   const [isAnonymous, setIsAnonymous] = useState(defaultAnonymous);
-  const [category, setCategory] = useState<string>("");
+  const [category, setCategory] = useState<string>(defaultCategory);
+  // Once saved, later saves must update the same draft instead of piling up copies.
+  const [draftId, setDraftId] = useState<string | null>(initialDraftId);
   const [mediaPath, setMediaPath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -239,9 +243,16 @@ export function Composer({
         keep.set("body", body);
         keep.set("isAnonymous", String(isAnonymous));
         keep.set("category", category);
-        await saveDraftAction(keep).catch(() => undefined);
+        const saved = await saveDraftAction(keep).catch(() => null);
+        if (saved?.ok && saved.data) setDraftId(saved.data.draftId);
         toast.error("We saved your text as a draft.");
         return;
+      }
+
+      // A published draft has served its purpose.
+      if (draftId) {
+        await deleteDraftAction(draftId).catch(() => undefined);
+        setDraftId(null);
       }
 
       toast.success(isAnonymous ? "Posted anonymously." : "Posted.");
@@ -269,6 +280,7 @@ export function Composer({
         toast.error(result.error);
         return;
       }
+      if (result.data) setDraftId(result.data.draftId);
       toast.success("Draft saved privately. Only you can see it.");
     });
   }

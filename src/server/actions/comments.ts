@@ -8,6 +8,7 @@ import { requireUser } from "@/server/auth/context";
 import { assertRateLimit } from "@/server/lib/rate-limit";
 import { fail, ok, okWith, runAction, type ActionResult } from "@/server/lib/results";
 import { recordMentions } from "@/server/services/mentions";
+import { getOwnedComment } from "@/server/services/ownership";
 
 export async function createCommentAction(formData: FormData): Promise<ActionResult<{ commentId: string }>> {
   return runAction(async () => {
@@ -70,14 +71,27 @@ export async function updateCommentAction(commentId: string, body: string): Prom
     const context = await requireUser();
     const parsed = commentSchema.pick({ body: true }).parse({ body });
 
+    // See server/services/ownership.ts for why this is not `where author_id`.
+    const owned = await getOwnedComment(context.db, context.id, commentId);
+    if (!owned) return fail("You can only edit your own comments.");
+
     const updated = await context.db.update(
       "comments",
       { body: parsed.body, edited_at: new Date().toISOString() },
-      { id: commentId, author_id: context.id },
+      { id: commentId },
       { columns: "id" },
     );
 
     if (updated.length === 0) return fail("You can only edit your own comments.");
+
+    await recordMentions(context.db, {
+      sourceType: "comment",
+      sourceId: commentId,
+      body: parsed.body,
+      authorId: context.id,
+    });
+
+    revalidatePath(`/p/${owned.post_id}`);
     return ok("Comment updated.");
   });
 }
@@ -87,13 +101,9 @@ export async function deleteCommentAction(commentId: string): Promise<ActionResu
     const context = await requireUser();
     const isModerator = context.role === "moderator" || context.role === "admin";
 
-    const owned = await context.db.select<{ id: string }>("comments", {
-      columns: "id",
-      where: { id: commentId, author_id: context.id },
-      limit: 1,
-    });
-
-    if (owned.length === 0 && !isModerator) return fail("You can only delete your own comments.");
+    // Moderators may remove any comment; everyone else only their own.
+    const owned = isModerator ? null : await getOwnedComment(context.db, context.id, commentId);
+    if (!owned && !isModerator) return fail("You can only delete your own comments.");
 
     const updated = await context.db.update(
       "comments",
