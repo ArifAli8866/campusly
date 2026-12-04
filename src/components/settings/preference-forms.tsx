@@ -114,6 +114,7 @@ export interface NotificationPrefs {
   comments: boolean;
   replies: boolean;
   likes: boolean;
+  follows: boolean;
   channelActivity: boolean;
   productUpdates: boolean;
 }
@@ -123,6 +124,7 @@ const PREF_LABELS: { key: keyof NotificationPrefs; label: string; description: s
   { key: "comments", label: "Comments", description: "Someone comments on your post." },
   { key: "replies", label: "Replies", description: "Someone replies to your comment." },
   { key: "likes", label: "Likes", description: "Someone likes your post or comment." },
+  { key: "follows", label: "New followers", description: "Someone starts following you." },
   { key: "channelActivity", label: "Community activity", description: "New posts in communities you joined." },
   { key: "productUpdates", label: "Product updates", description: "Occasional news about new Campusly features." },
 ];

@@ -129,6 +129,7 @@ export async function updateNotificationPrefsAction(formData: FormData): Promise
       comments: formData.get("comments") === "true",
       replies: formData.get("replies") === "true",
       likes: formData.get("likes") === "true",
+      follows: formData.get("follows") === "true",
       channelActivity: formData.get("channelActivity") === "true",
       productUpdates: formData.get("productUpdates") === "true",
     });
@@ -140,6 +141,7 @@ export async function updateNotificationPrefsAction(formData: FormData): Promise
         comments: payload.comments,
         replies: payload.replies,
         likes: payload.likes,
+        follows: payload.follows,
         channel_activity: payload.channelActivity,
         product_updates: payload.productUpdates,
       },
@@ -155,6 +157,7 @@ export async function updateNotificationPrefsAction(formData: FormData): Promise
         comments: payload.comments,
         replies: payload.replies,
         likes: payload.likes,
+        follows: payload.follows,
         channel_activity: payload.channelActivity,
         product_updates: payload.productUpdates,
       }, { returning: false });

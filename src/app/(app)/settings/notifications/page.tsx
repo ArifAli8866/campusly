@@ -8,6 +8,7 @@ interface PrefsRow {
   comments: boolean;
   replies: boolean;
   likes: boolean;
+  follows: boolean;
   channel_activity: boolean;
   product_updates: boolean;
 }
@@ -15,7 +16,7 @@ interface PrefsRow {
 export default async function NotificationSettingsPage() {
   const context = await requireOnboarded("/settings/notifications");
   const row = await context.db.selectOne<PrefsRow>("notification_preferences", {
-    columns: "mentions, comments, replies, likes, channel_activity, product_updates",
+    columns: "mentions, comments, replies, likes, follows, channel_activity, product_updates",
     where: { user_id: context.id },
   });
 
@@ -26,6 +27,7 @@ export default async function NotificationSettingsPage() {
         comments: row?.comments ?? true,
         replies: row?.replies ?? true,
         likes: row?.likes ?? true,
+        follows: row?.follows ?? true,
         channelActivity: row?.channel_activity ?? false,
         productUpdates: row?.product_updates ?? true,
       }}

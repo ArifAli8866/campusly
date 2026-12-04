@@ -1,11 +1,21 @@
 import Link from "next/link";
 
 import { FollowButton } from "@/components/content/follow-button";
+import { RemoveFollowerButton } from "@/components/content/remove-follower-button";
 import { Avatar } from "@/components/ui/primitives";
 import type { FollowUser } from "@/lib/db/types";
 
 /** A person in a list: avatar, name, where they study, and a Follow button. */
-export function UserRow({ user, compact = false }: { user: FollowUser; compact?: boolean }) {
+export function UserRow({
+  user,
+  compact = false,
+  removable = false,
+}: {
+  user: FollowUser;
+  compact?: boolean;
+  /** On your own followers list: offer to remove this person as a follower. */
+  removable?: boolean;
+}) {
   const place = [user.university_abbreviation, user.campus_name?.replace(/ Campus$/, "")].filter(Boolean).join(" · ");
 
   return (
@@ -32,6 +42,7 @@ export function UserRow({ user, compact = false }: { user: FollowUser; compact?:
         size="sm"
         className="shrink-0"
       />
+      {removable && !user.is_viewer ? <RemoveFollowerButton userId={user.id} username={user.username} /> : null}
     </div>
   );
 }

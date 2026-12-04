@@ -77,7 +77,7 @@ export default async function FollowListPage({
         ) : people.length > 0 ? (
           <div className="surface divide-y divide-border overflow-hidden">
             {people.map((person) => (
-              <UserRow key={person.id} user={person} />
+              <UserRow key={person.id} user={person} removable={profile.viewer_is_owner && kind === "followers"} />
             ))}
           </div>
         ) : (

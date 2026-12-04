@@ -471,6 +471,16 @@ console.log("\n── Follows (migration 0009) ───────────
   const rDeleteOther = await asActor(pg, BOB, `delete from public.follows where follower_id = $1 and followee_id = $2 returning follower_id`, [ADMIN, ALICE]);
   check("cannot remove someone else's follow", rDeleteOther.ok && rDeleteOther.rows.length === 0);
 
+  // Removing a follower, and the "new followers" setting (migration 0010).
+  await asActor(pg, MOD, `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [MOD, ALICE]);
+  const rRemove = await asActor(pg, ALICE, `delete from public.follows where follower_id = $1 and followee_id = $2 returning follower_id`, [MOD, ALICE]);
+  check("you can remove one of your own followers", rRemove.ok && rRemove.rows.length === 1, rRemove.error?.message);
+
+  const rPref = await asActor(pg, BOB, `update public.notification_preferences set follows = false where user_id = $1 returning user_id`, [BOB]);
+  await asActor(pg, MOD, `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [MOD, BOB]);
+  const rQuiet = await pg.query(`select 1 from public.notifications where recipient_id = $1 and type = 'follow'`, [BOB]);
+  check("turning off new-follower notifications stops them", rPref.ok && rPref.rows.length === 1 && rQuiet.rows.length === 0, rPref.error?.message);
+
   await asActor(pg, ALICE, `update public.profiles set profile_visibility = 'private' where id = $1`, [ALICE]);
   const rPrivate = await asActor(pg, BOB, `select id from public.follow_list((select username from public.profiles where id = $1), 'followers')`, [ALICE]);
   check("a private profile's followers list is hidden from others", rPrivate.ok && rPrivate.rows.length === 0);

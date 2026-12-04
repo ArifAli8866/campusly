@@ -210,6 +210,7 @@ export interface NotificationPreferenceRow {
   comments: boolean;
   replies: boolean;
   likes: boolean;
+  follows: boolean;
   channel_activity: boolean;
   product_updates: boolean;
   updated_at: string;

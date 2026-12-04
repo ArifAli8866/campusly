@@ -140,6 +140,7 @@ export const notificationPrefsSchema = z.object({
   comments: z.boolean(),
   replies: z.boolean(),
   likes: z.boolean(),
+  follows: z.boolean(),
   channelActivity: z.boolean(),
   productUpdates: z.boolean(),
 });
