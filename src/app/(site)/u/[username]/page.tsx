@@ -12,6 +12,7 @@ import {
 
 import { BRAND } from "@/components/brand";
 import { FeedTabs } from "@/components/content/feed-tabs";
+import { FollowButton } from "@/components/content/follow-button";
 import { PostCard } from "@/components/content/post-card";
 import { ShareButton } from "@/components/content/share-button";
 import { Avatar, EmptyState } from "@/components/ui/primitives";
@@ -102,12 +103,24 @@ export default async function UserProfilePage({
                 <Button asChild variant="outline">
                   <Link href="/settings/profile">Edit profile</Link>
                 </Button>
-              ) : null}
+              ) : (
+                <FollowButton
+                  userId={profile.id}
+                  username={profile.username}
+                  isFollowing={profile.viewer_is_following}
+                  followsYou={profile.viewer_is_followed_by}
+                />
+              )}
             </div>
           </div>
 
           <h1 className="mt-3 text-[1.375rem] font-bold leading-tight tracking-[-0.02em]">{profile.display_name}</h1>
-          <p className="text-[0.9375rem] text-muted-foreground">@{profile.username}</p>
+          <p className="flex flex-wrap items-center gap-2 text-[0.9375rem] text-muted-foreground">
+            @{profile.username}
+            {profile.viewer_is_followed_by ? (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium">Follows you</span>
+            ) : null}
+          </p>
 
           {profile.bio ? <p className="mt-3 text-[0.9375rem] leading-relaxed">{profile.bio}</p> : null}
 
@@ -138,7 +151,15 @@ export default async function UserProfilePage({
             </span>
           </div>
 
-          <div className="mt-3 flex gap-5 text-[0.9375rem]">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">
+            <Link href={`/u/${profile.username}/following`} className="hover:underline">
+              <strong className="font-bold">{compactNumber(profile.following_count)}</strong>{" "}
+              <span className="text-muted-foreground">Following</span>
+            </Link>
+            <Link href={`/u/${profile.username}/followers`} className="hover:underline">
+              <strong className="font-bold">{compactNumber(profile.follower_count)}</strong>{" "}
+              <span className="text-muted-foreground">{profile.follower_count === 1 ? "Follower" : "Followers"}</span>
+            </Link>
             <span>
               <strong className="font-bold">{compactNumber(profile.public_post_count)}</strong>{" "}
               <span className="text-muted-foreground">{profile.public_post_count === 1 ? "Post" : "Posts"}</span>

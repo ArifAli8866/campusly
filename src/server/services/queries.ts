@@ -8,6 +8,8 @@ import type {
   ChannelRow,
   CommentView,
   DiscoveredUser,
+  FollowStats,
+  FollowUser,
   ModerationQueueItem,
   MyChannel,
   NotificationView,
@@ -368,8 +370,12 @@ export async function getCampusChoices(scope: ViewerScope, universityId: string,
 /* ------------------------------------------------------------------ profiles */
 
 export async function getPublicProfile(scope: ViewerScope, username: string): Promise<ProfilePublicView | null> {
-  const rows = await scope.db.rpc<ProfilePublicView>("profile_public", { p_username: username });
-  return rows[0] ?? null;
+  const rows = await scope.db.rpc<Omit<ProfilePublicView, keyof FollowStats>>("profile_public", { p_username: username });
+  const profile = rows[0];
+  if (!profile) return null;
+
+  const stats = await getFollowStats(scope, [profile.id]);
+  return { ...profile, ...(stats.get(profile.id) ?? EMPTY_FOLLOW_STATS) };
 }
 
 export async function getProfilePosts(
@@ -401,12 +407,49 @@ export async function getDiscoverableUsers(
   scope: ViewerScope,
   options: { universityId?: string | null; query?: string | null; limit?: number; offset?: number } = {},
 ): Promise<DiscoveredUser[]> {
-  return scope.db.rpc<DiscoveredUser>("discover_users", {
+  const users = await scope.db.rpc<Omit<DiscoveredUser, "viewer_is_following">>("discover_users", {
     p_university_id: options.universityId ?? null,
     p_query: options.query ?? null,
     p_limit: options.limit ?? 12,
     p_offset: options.offset ?? 0,
   });
+
+  const stats = await getFollowStats(scope, users.map((user) => user.id));
+  return users.map((user) => ({ ...user, viewer_is_following: stats.get(user.id)?.viewer_is_following ?? false }));
+}
+
+/* ------------------------------------------------------------------ follows */
+
+const EMPTY_FOLLOW_STATS: FollowStats = {
+  follower_count: 0,
+  following_count: 0,
+  viewer_is_following: false,
+  viewer_is_followed_by: false,
+};
+
+/** Follower / following counts and the viewer's relationship, keyed by user id. */
+export async function getFollowStats(scope: ViewerScope, userIds: string[]): Promise<Map<string, FollowStats>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await scope.db.rpc<FollowStats & { id: string }>("follow_stats", { p_user_ids: userIds });
+  return new Map(rows.map(({ id, ...stats }) => [id, stats]));
+}
+
+export async function getFollowList(
+  scope: ViewerScope,
+  username: string,
+  kind: "followers" | "following",
+  options: { limit?: number; offset?: number } = {},
+): Promise<FollowUser[]> {
+  return scope.db.rpc<FollowUser>("follow_list", {
+    p_username: username,
+    p_kind: kind,
+    p_limit: options.limit ?? 50,
+    p_offset: options.offset ?? 0,
+  });
+}
+
+export async function getSuggestedFollows(scope: ViewerScope, limit = 4): Promise<FollowUser[]> {
+  return scope.db.rpc<FollowUser>("suggested_follows", { p_limit: limit });
 }
 
 /* ------------------------------------------------------------------- search */

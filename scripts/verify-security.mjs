@@ -431,6 +431,59 @@ console.log("\n── Polls and mentions (migration 0007) ───────�
   }
 }
 
+console.log("\n── Follows (migration 0009) ──────────────────────────────────");
+{
+  const feedIds = async (actor) => {
+    const r = await asActor(pg, actor, `select id from public.feed_posts(p_following_only => true, p_limit => 50)`);
+    return new Set((r.rows ?? []).map((row) => row.id));
+  };
+  const before = await feedIds(ADMIN);
+
+  const rFollow = await asActor(pg, ADMIN, `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [ADMIN, ALICE]);
+  check("a student can follow another student", rFollow.ok, rFollow.error?.message);
+
+  const rSelf = await asActor(pg, BOB, `insert into public.follows (follower_id, followee_id) values ($1, $1)`, [BOB]);
+  check("cannot follow yourself", !rSelf.ok);
+
+  const rForged = await asActor(pg, BOB, `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [MOD, ALICE]);
+  check("cannot follow on behalf of another user", !rForged.ok);
+
+  const after = await feedIds(ADMIN);
+  check("following feed includes the followed person's public post", after.has(PUBLIC_POST));
+  check(
+    "following someone never adds their anonymous post to the feed",
+    before.has(ANON_POST) === after.has(ANON_POST),
+    `before=${before.has(ANON_POST)} after=${after.has(ANON_POST)}`,
+  );
+
+  const rNotif = await asActor(pg, ALICE, `select actor_id from public.notifications where recipient_id = $1 and type = 'follow'`, [ALICE]);
+  check("the followed person is notified", rNotif.ok && rNotif.rows.some((row) => row.actor_id === ADMIN));
+
+  const rProfile = await asActor(pg, ADMIN, `select follower_count, viewer_is_following from public.follow_stats(array[$1]::uuid[])`, [ALICE]);
+  check("profile shows the follower count and that the viewer follows", rProfile.ok && rProfile.rows[0]?.follower_count === 1 && rProfile.rows[0]?.viewer_is_following === true, JSON.stringify(rProfile.rows?.[0] ?? rProfile.error?.message));
+
+  const rList = await asActor(pg, BOB, `select id from public.follow_list((select username from public.profiles where id = $1), 'followers')`, [ALICE]);
+  check("followers list is readable by other students", rList.ok && rList.rows.some((row) => row.id === ADMIN), rList.error?.message);
+
+  const rSpy = await asActor(pg, BOB, `select * from public.follows`);
+  check("the follows table only exposes rows you are part of", rSpy.ok && rSpy.rows.length === 0);
+
+  const rDeleteOther = await asActor(pg, BOB, `delete from public.follows where follower_id = $1 and followee_id = $2 returning follower_id`, [ADMIN, ALICE]);
+  check("cannot remove someone else's follow", rDeleteOther.ok && rDeleteOther.rows.length === 0);
+
+  await asActor(pg, ALICE, `update public.profiles set profile_visibility = 'private' where id = $1`, [ALICE]);
+  const rPrivate = await asActor(pg, BOB, `select id from public.follow_list((select username from public.profiles where id = $1), 'followers')`, [ALICE]);
+  check("a private profile's followers list is hidden from others", rPrivate.ok && rPrivate.rows.length === 0);
+  await asActor(pg, ALICE, `update public.profiles set profile_visibility = 'public' where id = $1`, [ALICE]);
+
+  const rBlock = await asActor(pg, ALICE, `insert into public.blocked_users (blocker_id, blocked_user_id) values ($1, $2)`, [ALICE, ADMIN]);
+  const left = await pg.query(`select 1 from public.follows where follower_id = $1 and followee_id = $2`, [ADMIN, ALICE]);
+  check("blocking someone removes their follow", rBlock.ok && left.rows.length === 0, rBlock.error?.message);
+
+  const rBlockedFollow = await asActor(pg, ADMIN, `insert into public.follows (follower_id, followee_id) values ($1, $2)`, [ADMIN, ALICE]);
+  check("a blocked user cannot follow again", !rBlockedFollow.ok);
+}
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 await pg.close();
 process.exit(failed === 0 ? 0 : 1);

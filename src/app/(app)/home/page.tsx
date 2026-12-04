@@ -5,6 +5,7 @@ import { Compass, Flame, Layers, Plus, Sparkles } from "lucide-react";
 import { Composer, type ComposerChannel } from "@/components/content/composer";
 import { FeedTabs } from "@/components/content/feed-tabs";
 import { FeedView } from "@/components/content/feed-view";
+import { UserRow } from "@/components/content/user-row";
 import { EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { FEED_PAGE_SIZE } from "@/lib/constants";
@@ -15,6 +16,7 @@ import {
   getMentionMaps,
   getMyChannels,
   getRecommendedChannels,
+  getSuggestedFollows,
   getTrendingTopics,
   getWeeklyHighlights,
 } from "@/server/services/queries";
@@ -27,7 +29,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const TABS = {
-  following: { sort: "following", empty: "Your communities are quiet right now", hint: "No posts in the communities you have joined yet. Be the first to write something." },
+  following: { sort: "following", empty: "Your communities are quiet right now", hint: "Nothing yet from the communities you joined or the people you follow. Be the first to write something." },
   trending: { sort: "trending", empty: "Nothing is trending yet", hint: "Posts appear here as students like and comment on them." },
   latest: { sort: "latest", empty: "No posts yet", hint: "New posts from every campus appear here." },
 } as const;
@@ -38,7 +40,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const tab = requestedTab && requestedTab in TABS ? (requestedTab as keyof typeof TABS) : "following";
   const scope = { db: context.db, userId: context.id };
 
-  const [myChannels, firstPage, highlights, topics, recommended] = await Promise.all([
+  const [myChannels, firstPage, highlights, topics, recommended, suggestions] = await Promise.all([
     getMyChannels(scope, 60),
     getFeed(scope, {
       sort: tab === "following" ? "latest" : TABS[tab].sort,
@@ -48,6 +50,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     getWeeklyHighlights(scope, 3),
     getTrendingTopics(scope, { limit: 8, days: 30 }),
     getRecommendedChannels(scope, 4),
+    getSuggestedFollows(scope, 4),
   ]);
 
   const mentionMaps = await getMentionMaps(scope, { postIds: firstPage.map((post) => post.id) });
@@ -127,7 +130,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             />
           ) : null}
 
-          {!joinedAny && tab === "following" ? (
+          {!joinedAny && tab === "following" && firstPage.length === 0 ? (
             <EmptyState
               icon={Layers}
               title="You have not joined a community yet"
@@ -177,6 +180,22 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 </ul>
                 <Link href="/joined" className="mt-3 inline-block text-[0.8125rem] font-medium underline-offset-4 hover:underline">
                   See all
+                </Link>
+              </section>
+            ) : null}
+
+            {suggestions.length > 0 ? (
+              <section className="surface p-5">
+                <h2 className="text-sm font-semibold">Who to follow</h2>
+                <ul className="mt-4 space-y-3.5">
+                  {suggestions.map((person) => (
+                    <li key={person.id}>
+                      <UserRow user={person} compact />
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/discover" className="mt-4 inline-block text-[0.8125rem] font-medium text-accent hover:underline">
+                  Show more
                 </Link>
               </section>
             ) : null}

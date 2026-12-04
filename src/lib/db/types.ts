@@ -21,7 +21,8 @@ export type NotificationType =
   | "comment_like"
   | "channel_join"
   | "moderation_action"
-  | "welcome";
+  | "welcome"
+  | "follow";
 export type ReportTarget = "post" | "comment" | "user";
 export type ReportReason =
   | "harassment"
@@ -330,7 +331,15 @@ export interface CommentView {
   deleted_at: string | null;
 }
 
-export interface ProfilePublicView {
+export interface FollowStats {
+  follower_count: number;
+  following_count: number;
+  viewer_is_following: boolean;
+  /** True when this profile follows the viewer. */
+  viewer_is_followed_by: boolean;
+}
+
+export interface ProfilePublicView extends FollowStats {
   id: string;
   username: string;
   display_name: string;
@@ -597,6 +606,7 @@ export interface DiscoveredUser {
   campus_name: string | null;
   channels_joined: number;
   created_at: string;
+  viewer_is_following: boolean;
 }
 
 export interface UniversityChoice {
@@ -615,4 +625,18 @@ export interface CampusChoice {
   city: string | null;
   province: string | null;
   is_main: boolean;
+}
+
+/** One row of a followers / following list, or a follow suggestion. */
+export interface FollowUser {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  bio?: string | null;
+  university_abbreviation: string | null;
+  campus_name: string | null;
+  viewer_is_following?: boolean;
+  is_viewer?: boolean;
+  follower_count?: number;
 }

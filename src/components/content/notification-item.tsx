@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AtSign, Heart, MessageCircle, MessageSquare, X } from "lucide-react";
+import { AtSign, Heart, MessageCircle, MessageSquare, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/ui/primitives";
@@ -24,6 +24,8 @@ function describe(type: string): string {
       return "replied to your comment";
     case "comment_on_post":
       return "commented on your post";
+    case "follow":
+      return "started following you";
     default:
       return "shared an update";
   }
@@ -32,6 +34,7 @@ function describe(type: string): string {
 function TypeIcon({ type }: { type: string }) {
   if (type === "mention_post" || type === "mention_comment") return <AtSign className="size-3 text-accent" />;
   if (type === "post_like" || type === "comment_like") return <Heart className="size-3 fill-danger text-danger" />;
+  if (type === "follow") return <UserPlus className="size-3 text-accent" />;
   if (type === "reply_to_comment") return <MessageSquare className="size-3 text-emerald-500" />;
   return <MessageCircle className="size-3 text-blue-500" />;
 }
@@ -42,7 +45,7 @@ export function NotificationItem({ notification: n }: { notification: Notificati
   const [removed, setRemoved] = useState(false);
   const [, startTransition] = useTransition();
 
-  const href = n.post_id ? `/p/${n.post_id}` : n.channel_slug ? `/channels/${n.channel_slug}` : null;
+  const href = n.type === "follow" && n.actor_username ? `/u/${n.actor_username}` : n.post_id ? `/p/${n.post_id}` : n.channel_slug ? `/channels/${n.channel_slug}` : null;
 
   function markRead() {
     if (isRead) return;

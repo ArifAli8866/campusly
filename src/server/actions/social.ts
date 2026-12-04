@@ -192,6 +192,49 @@ export async function reportContentAction(formData: FormData): Promise<ActionRes
   });
 }
 
+/* ------------------------------------------------------------------- follow */
+
+export async function toggleFollowAction(userId: string): Promise<ActionResult<{ following: boolean }>> {
+  return runAction(async () => {
+    const context = await requireUser();
+    if (userId === context.id) return fail("You cannot follow yourself.");
+
+    const existing = await context.db.select("follows", {
+      columns: "follower_id",
+      where: { follower_id: context.id, followee_id: userId },
+      limit: 1,
+    });
+
+    if (existing.length > 0) {
+      await context.db.delete("follows", { follower_id: context.id, followee_id: userId });
+      revalidatePath("/home");
+      return okWith<{ following: boolean }>({ following: false });
+    }
+
+    await assertRateLimit(context.db, "follow", RATE_LIMITS.follow);
+
+    // The database decides whether this is allowed (not blocked, not
+    // suspended). A refusal surfaces as a failed insert.
+    try {
+      await context.db.insert("follows", { follower_id: context.id, followee_id: userId }, { returning: false });
+    } catch {
+      return fail("You cannot follow this person.");
+    }
+
+    revalidatePath("/home");
+    return okWith<{ following: boolean }>({ following: true });
+  });
+}
+
+/** Remove someone from your own followers. */
+export async function removeFollowerAction(userId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const context = await requireUser();
+    await context.db.delete("follows", { follower_id: userId, followee_id: context.id });
+    return ok("Removed from your followers.");
+  });
+}
+
 /* ------------------------------------------------------------ block & mute */
 
 export async function toggleBlockUserAction(userId: string): Promise<ActionResult<{ blocked: boolean }>> {

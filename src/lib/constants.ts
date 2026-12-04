@@ -70,6 +70,7 @@ export const RATE_LIMITS = {
   comment: { max: 25, windowSeconds: 900, label: "You have commented a lot in the last 15 minutes. Try again shortly." },
   report: { max: 10, windowSeconds: 3600, label: "You have sent a lot of reports recently. Our team is on it." },
   channelJoin: { max: 30, windowSeconds: 3600, label: "Too many community joins in a short time." },
+  follow: { max: 60, windowSeconds: 3600, label: "You are following people very quickly. Try again in a little while." },
   like: { max: 200, windowSeconds: 3600, label: "Slow down a moment." },
   pollVote: { max: 40, windowSeconds: 3600, label: "Too many poll votes in a short time." },
 } as const;

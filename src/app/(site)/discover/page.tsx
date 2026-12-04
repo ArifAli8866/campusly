@@ -1,3 +1,4 @@
+import { FollowButton } from "@/components/content/follow-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
@@ -136,9 +137,17 @@ export default async function DiscoverStudentsPage({
                 ) : null}
 
                 <div className="mt-auto pt-4 border-t border-border mt-4">
-                  <Button asChild size="sm" variant="outline" className="w-full">
-                    <Link href={`/u/${student.username}`}>View Profile →</Link>
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button asChild size="sm" variant="outline" className="flex-1">
+                      <Link href={`/u/${student.username}`}>View profile</Link>
+                    </Button>
+                    <FollowButton
+                      userId={student.id}
+                      username={student.username}
+                      isFollowing={student.viewer_is_following}
+                      size="sm"
+                    />
+                  </div>
                 </div>
               </Card>
             ))}
