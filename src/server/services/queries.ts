@@ -8,6 +8,10 @@ import type {
   ChannelRow,
   CommentView,
   DiscoveredUser,
+  DmContact,
+  DmConversation,
+  DmMessage,
+  DmPeer,
   FollowStats,
   FollowUser,
   ModerationQueueItem,
@@ -450,6 +454,65 @@ export async function getFollowList(
 
 export async function getSuggestedFollows(scope: ViewerScope, limit = 4): Promise<FollowUser[]> {
   return scope.db.rpc<FollowUser>("suggested_follows", { p_limit: limit });
+}
+
+/* ---------------------------------------------------------- direct messages */
+
+/**
+ * The message tables are closed to clients; these functions are the only way
+ * in, and each one scopes itself to the signed-in viewer.
+ */
+export async function getDmInbox(scope: ViewerScope, limit = 40): Promise<DmConversation[]> {
+  if (!scope.userId) return [];
+  const rows = await scope.db.rpc<DmConversation>("dm_inbox", { p_limit: limit, p_offset: 0 });
+  return rows.map((row) => ({ ...row, last_at: isoTime(row.last_at) }));
+}
+
+/**
+ * Timestamps as strings, whichever backend answered. The local database hands
+ * back Date objects; the thread compares and paginates on these values, so they
+ * must be the same type on the server, over JSON and in the browser.
+ */
+function isoTime(value: string | Date): string;
+function isoTime(value: string | Date | null): string | null;
+function isoTime(value: string | Date | null): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" ? value : new Date(value).toISOString();
+}
+
+export async function getDmUnreadCount(scope: ViewerScope): Promise<number> {
+  if (!scope.userId) return 0;
+  const rows = await scope.db
+    .rpc<{ dm_unread_count: number }>("dm_unread_count")
+    .catch(() => [] as { dm_unread_count: number }[]);
+  return rows[0]?.dm_unread_count ?? 0;
+}
+
+/** The person on the other side, or null when there is nobody to show. */
+export async function getDmPeer(scope: ViewerScope, username: string): Promise<DmPeer | null> {
+  if (!scope.userId) return null;
+  const rows = await scope.db.rpc<DmPeer>("dm_peer", { p_username: username });
+  return rows[0] ? { ...rows[0], peer_read_at: isoTime(rows[0].peer_read_at) } : null;
+}
+
+/** One page of a thread, oldest first. */
+export async function getDmThread(
+  scope: ViewerScope,
+  username: string,
+  options: { before?: string | null; limit?: number } = {},
+): Promise<DmMessage[]> {
+  if (!scope.userId) return [];
+  const rows = await scope.db.rpc<DmMessage>("dm_thread", {
+    p_username: username,
+    p_before: options.before ?? null,
+    p_limit: options.limit ?? 40,
+  });
+  return rows.reverse().map((row) => ({ ...row, created_at: isoTime(row.created_at) }));
+}
+
+export async function getDmContacts(scope: ViewerScope, query: string | null, limit = 12): Promise<DmContact[]> {
+  if (!scope.userId) return [];
+  return scope.db.rpc<DmContact>("dm_contacts", { p_query: query, p_limit: limit });
 }
 
 /* ------------------------------------------------------------------- search */

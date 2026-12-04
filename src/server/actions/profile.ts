@@ -105,12 +105,13 @@ export async function updatePrivacyAction(formData: FormData): Promise<ActionRes
 
     const payload = privacyUpdateSchema.parse({
       profileVisibility: formData.get("profileVisibility"),
+      dmPolicy: formData.get("dmPolicy") ?? undefined,
       interests: JSON.parse(String(formData.get("interests") ?? "[]")),
     });
 
     await context.db.update(
       "profiles",
-      { profile_visibility: payload.profileVisibility, interests: payload.interests },
+      { profile_visibility: payload.profileVisibility, dm_policy: payload.dmPolicy, interests: payload.interests },
       { id: context.id },
       { returning: false },
     );

@@ -12,7 +12,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ViewerProvider } from "@/components/viewer-context";
 import { getCurrentContext } from "@/server/auth/context";
-import { getMyChannels } from "@/server/services/queries";
+import { getDmUnreadCount, getMyChannels } from "@/server/services/queries";
 
 /**
  * The one frame around every page.
@@ -64,8 +64,14 @@ export async function Shell({ children }: { children: React.ReactNode }) {
 
   // "Write a post" without a community is a dead end, so the phone tab bar
   // points at Explore in that case instead of pretending it can post.
-  const channels = await getMyChannels({ db: context.db, userId: context.id }, 1);
-  const items = sidebarNav({ username: user.username, role: user.role, unread: context.unreadCount });
+  const scope = { db: context.db, userId: context.id };
+  const [channels, unreadMessages] = await Promise.all([getMyChannels(scope, 1), getDmUnreadCount(scope)]);
+  const items = sidebarNav({
+    username: user.username,
+    role: user.role,
+    unread: context.unreadCount,
+    unreadMessages,
+  });
 
   return (
     <ViewerProvider userId={context.id}>
@@ -104,7 +110,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col lg:border-l lg:border-border/70">
-          <AppTopBar user={user} unread={context.unreadCount} />
+          <AppTopBar user={user} unread={context.unreadCount} unreadMessages={unreadMessages} />
           <main id="main" className="flex-1 pb-24 lg:pb-10">
             {children}
           </main>

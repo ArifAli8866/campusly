@@ -63,6 +63,8 @@ export const MIN_POLL_OPTIONS = 2;
 export const MAX_POLL_OPTIONS = 6;
 export const COMMENT_MAX_LENGTH = 1500;
 export const BIO_MAX_LENGTH = 300;
+export const DM_MAX_LENGTH = 2000;
+export const DM_PAGE_SIZE = 40;
 
 /** Server-side rate limits. Enforced in the database, not in the UI. */
 export const RATE_LIMITS = {
@@ -71,6 +73,7 @@ export const RATE_LIMITS = {
   report: { max: 10, windowSeconds: 3600, label: "You have sent a lot of reports recently. Our team is on it." },
   channelJoin: { max: 30, windowSeconds: 3600, label: "Too many community joins in a short time." },
   follow: { max: 60, windowSeconds: 3600, label: "You are following people very quickly. Try again in a little while." },
+  dm: { max: 60, windowSeconds: 300, label: "You are sending messages very quickly. Give it a moment." },
   like: { max: 200, windowSeconds: 3600, label: "Slow down a moment." },
   pollVote: { max: 40, windowSeconds: 3600, label: "Too many poll votes in a short time." },
 } as const;

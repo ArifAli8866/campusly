@@ -12,6 +12,7 @@ import {
   Home,
   Layers,
   LayoutDashboard,
+  Mail,
   PenLine,
   Search,
   Settings,
@@ -26,6 +27,7 @@ export type NavIcon =
   | "layers"
   | "search"
   | "bell"
+  | "mail"
   | "bookmark"
   | "drafts"
   | "compose"
@@ -41,6 +43,7 @@ export const ICONS = {
   layers: Layers,
   search: Search,
   bell: Bell,
+  mail: Mail,
   bookmark: Bookmark,
   drafts: FileEdit,
   compose: PenLine,
@@ -73,13 +76,14 @@ export const PUBLIC_NAV: NavItem[] = [
  * The signed-in sidebar: everything a student uses, in one list, in the order
  * they reach for it.
  */
-export function sidebarNav(user: { username: string; role: "user" | "moderator" | "admin"; unread: number }): NavItem[] {
+export function sidebarNav(user: { username: string; role: "user" | "moderator" | "admin"; unread: number; unreadMessages?: number }): NavItem[] {
   const items: NavItem[] = [
     { href: "/home", label: "Home", icon: "home" },
     { href: "/explore", label: "Explore", icon: "compass" },
     { href: "/joined", label: "Communities", icon: "layers" },
     { href: "/search", label: "Search", icon: "search" },
     { href: "/notifications", label: "Notifications", icon: "bell", badge: user.unread },
+    { href: "/messages", label: "Messages", icon: "mail", matchNested: true, badge: user.unreadMessages ?? 0 },
     { href: "/saved", label: "Saved", icon: "bookmark" },
     { href: "/drafts", label: "Drafts", icon: "drafts" },
     { href: `/u/${user.username}`, label: "Profile", icon: "user" },

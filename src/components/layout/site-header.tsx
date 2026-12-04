@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Search } from "lucide-react";
+import { Bell, Mail, Search } from "lucide-react";
 
 import { BRAND, BrandLockup } from "@/components/brand";
 import { AccountMenu, type AccountMenuUser } from "@/components/layout/account-menu";
@@ -43,7 +43,15 @@ export function MarketingHeader() {
 }
 
 /** Signed in, small screens: a slim bar. The sidebar replaces it on desktop. */
-export function AppTopBar({ user, unread }: { user: AccountMenuUser; unread: number }) {
+export function AppTopBar({
+  user,
+  unread,
+  unreadMessages = 0,
+}: {
+  user: AccountMenuUser;
+  unread: number;
+  unreadMessages?: number;
+}) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl lg:hidden">
       <div className="flex h-14 items-center gap-1 px-4">
@@ -54,6 +62,20 @@ export function AppTopBar({ user, unread }: { user: AccountMenuUser; unread: num
         <Button asChild variant="ghost" size="icon" aria-label="Search">
           <Link href="/search">
             <Search />
+          </Link>
+        </Button>
+
+        <Button asChild variant="ghost" size="icon" className="relative" aria-label="Messages">
+          <Link href="/messages">
+            <Mail />
+            {unreadMessages > 0 ? (
+              <span
+                className="absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.625rem] font-semibold leading-4 text-accent-foreground"
+                aria-label={`${unreadMessages} unread conversations`}
+              >
+                {unreadMessages > 99 ? "99+" : unreadMessages}
+              </span>
+            ) : null}
           </Link>
         </Button>
 

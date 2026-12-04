@@ -18,6 +18,7 @@ export interface SessionProfile {
   campusId: string | null;
   interests: string[];
   profileVisibility: ProfileRow["profile_visibility"];
+  dmPolicy: ProfileRow["dm_policy"];
   onboardingCompleted: boolean;
   onboardingStep: number;
   isSuspended: boolean;
@@ -44,6 +45,7 @@ function toProfile(row: ProfileRow): SessionProfile {
     campusId: row.campus_id,
     interests: row.interests ?? [],
     profileVisibility: row.profile_visibility,
+    dmPolicy: row.dm_policy ?? "everyone",
     onboardingCompleted: row.onboarding_completed,
     onboardingStep: row.onboarding_step,
     isSuspended: row.is_suspended,

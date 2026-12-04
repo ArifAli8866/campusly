@@ -8,6 +8,8 @@
 
 export type AppRole = "user" | "moderator" | "admin";
 export type ProfileVisibility = "public" | "university" | "private";
+/** Who may start a direct-message conversation with a student. */
+export type DmPolicy = "everyone" | "following" | "nobody";
 export type InstitutionType = "public" | "private" | "semi_government" | "military" | "unknown";
 export type UniversityStatus = "active" | "pending_review" | "merged" | "archived";
 export type ModerationStatus = "published" | "under_review" | "hidden" | "removed";
@@ -121,6 +123,7 @@ export interface ProfileRow {
   graduation_year: number | null;
   interests: string[];
   profile_visibility: ProfileVisibility;
+  dm_policy: DmPolicy;
   onboarding_step: number;
   onboarding_completed: boolean;
   username_changed_at: string | null;
@@ -640,4 +643,48 @@ export interface FollowUser {
   viewer_is_following?: boolean;
   is_viewer?: boolean;
   follower_count?: number;
+}
+
+/* ---------------------------------------------------------- direct messages */
+
+export interface DmConversation {
+  conversation_id: string;
+  peer_id: string;
+  peer_username: string;
+  peer_display_name: string;
+  peer_avatar_url: string | null;
+  /** Null when the latest message was deleted. */
+  last_body: string | null;
+  last_from_viewer: boolean;
+  last_deleted: boolean;
+  last_at: string;
+  unread_count: number;
+}
+
+export interface DmPeer {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  university_abbreviation: string | null;
+  can_message: boolean;
+  has_conversation: boolean;
+  /** When the other person last opened the thread — drives "Seen". */
+  peer_read_at: string | null;
+}
+
+export interface DmMessage {
+  id: string;
+  from_viewer: boolean;
+  body: string | null;
+  is_deleted: boolean;
+  created_at: string;
+}
+
+export interface DmContact {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  university_abbreviation: string | null;
 }

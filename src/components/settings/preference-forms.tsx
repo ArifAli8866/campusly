@@ -18,9 +18,26 @@ const VISIBILITY_OPTIONS: { value: Visibility; label: string; description: strin
   { value: "private", label: "Only me", description: "Your profile is hidden. Your public posts still show your username." },
 ];
 
-export function PrivacyForm({ visibility, interests }: { visibility: Visibility; interests: string[] }) {
+type DmPolicy = "everyone" | "following" | "nobody";
+
+const DM_OPTIONS: { value: DmPolicy; label: string; description: string }[] = [
+  { value: "everyone", label: "Everyone", description: "Any student can start a conversation with you." },
+  { value: "following", label: "People I follow", description: "Only students you follow can start a conversation." },
+  { value: "nobody", label: "No one", description: "Nobody can start a conversation. You can still write first, and they can reply." },
+];
+
+export function PrivacyForm({
+  visibility,
+  dmPolicy,
+  interests,
+}: {
+  visibility: Visibility;
+  dmPolicy: DmPolicy;
+  interests: string[];
+}) {
   const router = useRouter();
   const [value, setValue] = useState<Visibility>(visibility);
+  const [messaging, setMessaging] = useState<DmPolicy>(dmPolicy);
   const [selected, setSelected] = useState<string[]>(interests);
   const [isPending, startTransition] = useTransition();
 
@@ -33,6 +50,7 @@ export function PrivacyForm({ visibility, interests }: { visibility: Visibility;
   function save() {
     const formData = new FormData();
     formData.set("profileVisibility", value);
+    formData.set("dmPolicy", messaging);
     formData.set("interests", JSON.stringify(selected));
     startTransition(async () => {
       const result = await updatePrivacyAction(formData);
@@ -65,6 +83,37 @@ export function PrivacyForm({ visibility, interests }: { visibility: Visibility;
                 value={option.value}
                 checked={value === option.value}
                 onChange={() => setValue(option.value)}
+                className="mt-1 accent-[var(--color-accent)]"
+              />
+              <span>
+                <span className="block text-[0.8125rem] font-medium">{option.label}</span>
+                <span className="block text-xs text-muted-foreground">{option.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
+        <h2 className="text-[0.9375rem] font-semibold">Who can message you</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          People you have blocked can never message you. Anonymous posts never lead to your inbox.
+        </p>
+        <div role="radiogroup" aria-label="Who can message you" className="mt-4 space-y-2">
+          {DM_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors",
+                messaging === option.value ? "border-accent/40 bg-accent-subtle" : "border-border hover:bg-muted/50",
+              )}
+            >
+              <input
+                type="radio"
+                name="dmPolicy"
+                value={option.value}
+                checked={messaging === option.value}
+                onChange={() => setMessaging(option.value)}
                 className="mt-1 accent-[var(--color-accent)]"
               />
               <span>

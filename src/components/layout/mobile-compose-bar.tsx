@@ -23,6 +23,9 @@ const TABS = [
 export function MobileComposeBar({ hasChannels, unread = 0 }: { hasChannels: boolean; unread?: number }) {
   const pathname = usePathname();
 
+  // An open conversation needs the bottom of the screen for its own composer.
+  if (pathname.startsWith("/messages/")) return null;
+
   return (
     <nav
       aria-label="Mobile navigation"

@@ -494,6 +494,99 @@ console.log("\n── Follows (migration 0009) ───────────
   check("a blocked user cannot follow again", !rBlockedFollow.ok);
 }
 
+console.log("\n── Direct messages (migration 0011) ──────────────────────────");
+{
+  await pg.query(`update public.profiles set onboarding_completed = true where id = any($1::uuid[])`, [[ALICE, BOB, MOD, ADMIN]]);
+  const uname = async (id) => (await pg.query(`select username from public.profiles where id = $1`, [id])).rows[0].username;
+  const [aliceName, bobName] = [await uname(ALICE), await uname(BOB)];
+
+  const rSend = await asActor(pg, BOB, `select id from public.dm_send($1, $2)`, [ALICE, "  Hey Alice, got the notes?  "]);
+  check("a student can message another student", rSend.ok && rSend.rows.length === 1, rSend.error?.message);
+  const messageId = rSend.rows?.[0]?.id;
+
+  const rInbox = await asActor(pg, ALICE, `select peer_id, last_body, unread_count, last_from_viewer from public.dm_inbox()`);
+  check(
+    "the recipient sees it in their inbox as unread, trimmed",
+    rInbox.ok && rInbox.rows.length === 1 && rInbox.rows[0].peer_id === BOB && rInbox.rows[0].unread_count === 1 && rInbox.rows[0].last_body === "Hey Alice, got the notes?" && rInbox.rows[0].last_from_viewer === false,
+    JSON.stringify(rInbox.rows ?? rInbox.error?.message),
+  );
+
+  const rBadge = await asActor(pg, ALICE, `select public.dm_unread_count() as n`);
+  const rBadgeSender = await asActor(pg, BOB, `select public.dm_unread_count() as n`);
+  check("unread badge counts for the recipient only", rBadge.rows?.[0]?.n === 1 && rBadgeSender.rows?.[0]?.n === 0);
+
+  const rThread = await asActor(pg, ALICE, `select body, from_viewer from public.dm_thread($1)`, [bobName]);
+  check("both participants can read the thread", rThread.ok && rThread.rows.length === 1 && rThread.rows[0].from_viewer === false);
+
+  const rSpyThread = await asActor(pg, MOD, `select * from public.dm_thread($1)`, [aliceName]);
+  const rSpyInbox = await asActor(pg, MOD, `select * from public.dm_inbox()`);
+  check("a third person (even a moderator) sees nothing of it", rSpyThread.ok && rSpyThread.rows.length === 0 && rSpyInbox.ok && rSpyInbox.rows.length === 0);
+
+  const rTableMsg = await asActor(pg, ALICE, `select * from public.dm_messages`);
+  const rTableConv = await asActor(pg, ALICE, `select * from public.dm_conversations`);
+  check("the message tables cannot be read directly, even by a participant", !rTableMsg.ok && !rTableConv.ok);
+
+  const rForge = await asActor(pg, MOD, `insert into public.dm_messages (conversation_id, sender_id, body) select id, $1, 'forged' from public.dm_conversations`, [BOB]);
+  check("messages cannot be inserted directly or forged", !rForge.ok);
+
+  const rAnon = await asActor(pg, null, `select * from public.dm_inbox()`);
+  check("signed-out visitors cannot call the inbox", !rAnon.ok);
+
+  const rInternal = await asActor(pg, MOD, `select public.dm_can_message($1, $2)`, [BOB, ALICE]);
+  check("the internal permission check is not callable by clients", !rInternal.ok);
+
+  const rSelf = await asActor(pg, BOB, `select id from public.dm_send($1, 'hi me')`, [BOB]);
+  const rEmpty = await asActor(pg, BOB, `select id from public.dm_send($1, '   ')`, [ALICE]);
+  const rLong = await asActor(pg, BOB, `select id from public.dm_send($1, $2)`, [ALICE, "x".repeat(2001)]);
+  check("cannot message yourself, send nothing, or exceed the limit", !rSelf.ok && !rEmpty.ok && !rLong.ok);
+
+  await asActor(pg, ALICE, `select public.dm_mark_read($1)`, [bobName]);
+  const rRead = await asActor(pg, ALICE, `select public.dm_unread_count() as n`);
+  const rSeen = await asActor(pg, BOB, `select peer_read_at from public.dm_peer($1)`, [aliceName]);
+  check("opening the thread clears unread and shows the sender it was seen", rRead.rows?.[0]?.n === 0 && rSeen.rows?.[0]?.peer_read_at != null);
+
+  const rDelOther = await asActor(pg, ALICE, `select public.dm_delete_message($1) as done`, [messageId]);
+  check("cannot delete the other person's message", rDelOther.ok && rDelOther.rows[0].done === false);
+  const rDel = await asActor(pg, BOB, `select public.dm_delete_message($1) as done`, [messageId]);
+  const rAfterDel = await asActor(pg, ALICE, `select body, is_deleted from public.dm_thread($1)`, [bobName]);
+  check("deleting your own message removes its text for both sides", rDel.rows?.[0]?.done === true && rAfterDel.rows?.[0]?.body === null && rAfterDel.rows?.[0]?.is_deleted === true);
+
+  // "Who can message you"
+  const rPolicy = await asActor(pg, MOD, `update public.profiles set dm_policy = 'nobody' where id = $1 returning id`, [MOD]);
+  const rRefused = await asActor(pg, BOB, `select id from public.dm_send($1, 'hello?')`, [MOD]);
+  check("'No one' refuses new conversations", rPolicy.ok && rPolicy.rows.length === 1 && !rRefused.ok, rPolicy.error?.message);
+
+  const rFirst = await asActor(pg, MOD, `select id from public.dm_send($1, 'I will write first')`, [BOB]);
+  const rReply = await asActor(pg, BOB, `select id from public.dm_send($1, 'and I can reply')`, [MOD]);
+  check("…but they can write first, and then be answered", rFirst.ok && rReply.ok, rFirst.error?.message ?? rReply.error?.message);
+
+  // MOD follows BOB (from the follows section) but not ALICE.
+  await asActor(pg, MOD, `update public.profiles set dm_policy = 'following' where id = $1`, [MOD]);
+  const rNotFollowed = await asActor(pg, ALICE, `select id from public.dm_send($1, 'hi')`, [MOD]);
+  const rPeer = await asActor(pg, ALICE, `select can_message from public.dm_peer($1)`, [await uname(MOD)]);
+  check("'People I follow' refuses someone they do not follow", !rNotFollowed.ok && rPeer.rows?.[0]?.can_message === false);
+
+  const rOtherPolicy = await asActor(pg, BOB, `update public.profiles set dm_policy = 'nobody' where id = $1 returning id`, [ALICE]);
+  check("cannot change someone else's messaging setting", rOtherPolicy.ok && rOtherPolicy.rows.length === 0);
+
+  // Blocks. ALICE blocked ADMIN in the follows section.
+  const rBlockedSend = await asActor(pg, ADMIN, `select id from public.dm_send($1, 'let me in')`, [ALICE]);
+  const rBlockedPeer = await asActor(pg, ADMIN, `select * from public.dm_peer($1)`, [aliceName]);
+  check("a blocked person cannot message or open a thread", !rBlockedSend.ok && rBlockedPeer.ok && rBlockedPeer.rows.length === 0);
+
+  await asActor(pg, BOB, `select id from public.dm_send($1, 'one more')`, [ALICE]);
+  await asActor(pg, ALICE, `insert into public.blocked_users (blocker_id, blocked_user_id) values ($1, $2)`, [ALICE, BOB]);
+  const rHidden = await asActor(pg, BOB, `select * from public.dm_inbox() where peer_id = $1`, [ALICE]);
+  const rHiddenThread = await asActor(pg, BOB, `select * from public.dm_thread($1)`, [aliceName]);
+  const rHiddenBadge = await asActor(pg, ALICE, `select public.dm_unread_count() as n`);
+  check("blocking hides the conversation and its unread badge", rHidden.rows?.length === 0 && rHiddenThread.rows?.length === 0 && rHiddenBadge.rows?.[0]?.n === 0);
+
+  await pg.query(`update public.profiles set is_suspended = true where id = $1`, [BOB]);
+  const rSuspended = await asActor(pg, BOB, `select id from public.dm_send($1, 'still here')`, [MOD]);
+  check("a suspended account cannot send messages", !rSuspended.ok);
+  await pg.query(`update public.profiles set is_suspended = false where id = $1`, [BOB]);
+}
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 await pg.close();
 process.exit(failed === 0 ? 0 : 1);

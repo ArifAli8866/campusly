@@ -7,6 +7,7 @@ import {
   EyeOff,
   GraduationCap,
   Lock,
+  Mail,
   MessageSquare,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ import { Avatar, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { compactNumber, pastelFrom } from "@/lib/utils";
 import {
+  getDmPeer,
   getMentionMaps,
   getMyConfessions,
   getProfilePosts,
@@ -71,6 +73,9 @@ export default async function UserProfilePage({
     isOwner && activeTab === "confessions" ? getMyConfessions(scope, { limit: 20 }) : [],
   ]);
 
+  // The Message button only appears when a message would actually be accepted.
+  const canMessage = !isOwner && scope.userId ? Boolean((await getDmPeer(scope, profile.username))?.can_message) : false;
+
   const displayedPosts = activeTab === "confessions" ? confessions : posts;
   const mentionMaps = await getMentionMaps(scope, { postIds: displayedPosts.map((p) => p.id) });
 
@@ -104,12 +109,21 @@ export default async function UserProfilePage({
                   <Link href="/settings/profile">Edit profile</Link>
                 </Button>
               ) : (
-                <FollowButton
-                  userId={profile.id}
-                  username={profile.username}
-                  isFollowing={profile.viewer_is_following}
-                  followsYou={profile.viewer_is_followed_by}
-                />
+                <>
+                  {canMessage ? (
+                    <Button asChild variant="outline" size="icon" aria-label={`Message ${profile.display_name}`}>
+                      <Link href={`/messages/${profile.username}`}>
+                        <Mail />
+                      </Link>
+                    </Button>
+                  ) : null}
+                  <FollowButton
+                    userId={profile.id}
+                    username={profile.username}
+                    isFollowing={profile.viewer_is_following}
+                    followsYou={profile.viewer_is_followed_by}
+                  />
+                </>
               )}
             </div>
           </div>

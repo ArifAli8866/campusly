@@ -169,8 +169,11 @@ export const profileUpdateSchema = z.object({
   bannerUrl: storagePath,
 });
 
+export const dmPolicySchema = z.enum(["everyone", "following", "nobody"]);
+
 export const privacyUpdateSchema = z.object({
   profileVisibility: profileVisibilitySchema,
+  dmPolicy: dmPolicySchema.default("everyone"),
   interests: interestsSchema,
 });
 
