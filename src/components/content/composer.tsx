@@ -673,19 +673,24 @@ export function Composer({
   }
 
   if (!expanded) {
+    const expand = () => {
+      setExpanded(true);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    };
+
     return (
       <div className="surface flex items-center gap-3 p-3 sm:p-4">
-        <Avatar src={currentUser.avatarUrl} name={currentUser.displayName} size="sm" />
+        <Avatar src={currentUser.avatarUrl} name={currentUser.displayName} size="md" />
         <button
           type="button"
-          onClick={() => {
-            setExpanded(true);
-            requestAnimationFrame(() => textareaRef.current?.focus());
-          }}
-          className="min-w-0 flex-1 truncate rounded-full border border-border bg-muted/40 px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted"
+          onClick={expand}
+          className="min-w-0 flex-1 cursor-text truncate py-2.5 text-left text-[1.0625rem] text-muted-foreground"
         >
           What&rsquo;s on your mind?
         </button>
+        <Button type="button" size="sm" onClick={expand} className="shrink-0 px-4">
+          Post
+        </Button>
       </div>
     );
   }
@@ -694,7 +699,7 @@ export function Composer({
     <div className="surface p-4 sm:p-5">
       <div className="mb-3 flex items-center gap-2">
         <Hash className="size-4 text-muted-foreground" aria-hidden />
-        <h2 className="text-[0.9375rem] font-semibold">Write a confession</h2>
+        <h2 className="text-[0.9375rem] font-semibold">New post</h2>
         <Badge variant="subtle" size="sm" className="ml-auto">
           {isAnonymous ? "Anonymous" : "Public"}
         </Badge>

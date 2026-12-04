@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Compass, Flame, Layers, Sparkles } from "lucide-react";
+import { Compass, Flame, Layers, Plus, Sparkles } from "lucide-react";
 
 import { Composer, type ComposerChannel } from "@/components/content/composer";
+import { FeedTabs } from "@/components/content/feed-tabs";
 import { FeedView } from "@/components/content/feed-view";
 import { EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { FEED_PAGE_SIZE } from "@/lib/constants";
-import { compactNumber } from "@/lib/utils";
+import { cn, compactNumber, pastelFrom } from "@/lib/utils";
 import { requireOnboarded } from "@/server/auth/context";
 import {
   getFeed,
@@ -25,13 +26,25 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+const TABS = {
+  following: { sort: "following", empty: "Your communities are quiet right now", hint: "No posts in the communities you have joined yet. Be the first to write something." },
+  trending: { sort: "trending", empty: "Nothing is trending yet", hint: "Posts appear here as students like and comment on them." },
+  latest: { sort: "latest", empty: "No posts yet", hint: "New posts from every campus appear here." },
+} as const;
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const context = await requireOnboarded("/home");
+  const { tab: requestedTab } = await searchParams;
+  const tab = requestedTab && requestedTab in TABS ? (requestedTab as keyof typeof TABS) : "following";
   const scope = { db: context.db, userId: context.id };
 
   const [myChannels, firstPage, highlights, topics, recommended] = await Promise.all([
     getMyChannels(scope, 60),
-    getFeed(scope, { sort: "latest", limit: FEED_PAGE_SIZE, followingOnly: true }),
+    getFeed(scope, {
+      sort: tab === "following" ? "latest" : TABS[tab].sort,
+      limit: FEED_PAGE_SIZE,
+      followingOnly: tab === "following",
+    }),
     getWeeklyHighlights(scope, 3),
     getTrendingTopics(scope, { limit: 8, days: 30 }),
     getRecommendedChannels(scope, 4),
@@ -48,19 +61,58 @@ export default async function HomePage() {
 
   const joinedAny = composerChannels.length > 0;
 
-  const firstName = context.profile.displayName.split(" ")[0];
-
   return (
-    <div className="mx-auto w-full max-w-[68rem] px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto w-full max-w-[68rem] px-4 pb-6 sm:px-6">
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {/* ---------------------------------------------------------- main column */}
-        <div className="mx-auto w-full min-w-0 max-w-[42rem] space-y-5">
-          <header>
-            <h1 className="text-heading">Hello, {firstName}</h1>
-            <p className="mt-1 text-[0.9375rem] text-muted-foreground">
-              The latest from the communities you&rsquo;ve joined.
-            </p>
-          </header>
+        <div className="mx-auto w-full min-w-0 max-w-[42rem] space-y-4">
+          <h1 className="sr-only">Home</h1>
+
+          <FeedTabs
+            active={tab}
+            className="!mt-0"
+            tabs={[
+              { key: "following", label: "Following", href: "/home" },
+              { key: "trending", label: "Trending", href: "/home?tab=trending" },
+              { key: "latest", label: "Latest", href: "/home?tab=latest" },
+            ]}
+          />
+
+          {/* Communities, as a row of bubbles */}
+          <ul className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 pt-1 sm:mx-0 sm:px-1">
+            <li className="w-[4.5rem] shrink-0">
+              <Link href="/explore" className="group flex flex-col items-center gap-1.5 text-center">
+                <span className="flex size-16 items-center justify-center rounded-full border border-dashed border-border-strong text-muted-foreground transition-colors duration-200 group-hover:border-foreground group-hover:text-foreground">
+                  <Plus className="size-6" strokeWidth={1.6} aria-hidden />
+                </span>
+                <span className="w-full truncate text-xs text-muted-foreground">Discover</span>
+              </Link>
+            </li>
+            {myChannels.slice(0, 12).map((channel) => {
+              const short = channel.university_abbreviation ?? channel.university_name;
+              return (
+                <li key={channel.channel_id} className="w-[4.5rem] shrink-0">
+                  <Link href={`/channels/${channel.channel_slug}`} className="group flex flex-col items-center gap-1.5 text-center">
+                    <span
+                      className={cn(
+                        "flex size-16 items-center justify-center overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-background transition-transform duration-300 ease-out group-hover:scale-105",
+                        channel.week_post_count > 0 ? "ring-foreground" : "ring-border-strong",
+                        pastelFrom(channel.channel_slug),
+                      )}
+                    >
+                      {channel.university_logo_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={channel.university_logo_url} alt="" className="size-full bg-white object-contain p-2" />
+                      ) : (
+                        <span className="font-serif text-sm text-ink-950">{short.replace(/[^A-Za-z]/g, "").slice(0, 4)}</span>
+                      )}
+                    </span>
+                    <span className="w-full truncate text-xs">{channel.campus_name.replace(/ Campus$/, "")}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
 
           {joinedAny ? (
             <Composer
@@ -73,7 +125,9 @@ export default async function HomePage() {
                 avatarUrl: context.profile.avatarUrl,
               }}
             />
-          ) : (
+          ) : null}
+
+          {!joinedAny && tab === "following" ? (
             <EmptyState
               icon={Layers}
               title="You have not joined a community yet"
@@ -86,23 +140,21 @@ export default async function HomePage() {
                 </Button>
               }
             />
-          )}
-
-          {joinedAny ? (
+          ) : (
             <FeedView
-              query={{ sort: "following", channelId: undefined }}
+              query={{ sort: TABS[tab].sort, channelId: undefined }}
               initialPosts={firstPage}
               initialHasMore={firstPage.length === FEED_PAGE_SIZE}
               mentions={mentionMaps.flat}
-              emptyTitle="Your communities are quiet right now"
-              emptyDescription="No posts in the communities you have joined yet. Be the first to write something."
+              emptyTitle={TABS[tab].empty}
+              emptyDescription={TABS[tab].hint}
             />
-          ) : null}
+          )}
         </div>
 
         {/* -------------------------------------------------------------- sidebar */}
         <aside className="hidden xl:block">
-          <div className="sticky top-8 space-y-4">
+          <div className="sticky top-6 space-y-4 pt-6">
             {myChannels.length > 0 ? (
               <section className="rounded-3xl bg-mint p-5 text-ink-950">
                 <h2 className="eyebrow">Your communities</h2>

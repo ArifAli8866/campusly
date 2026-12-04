@@ -96,16 +96,14 @@ export function Feed({
 
   return (
     <div className="space-y-3">
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} mentions={mentions} hideChannel={hideChannel} onDeleted={handleDeleted} />
-      ))}
+      {/* One continuous timeline: posts are rows in a single sheet. */}
+      <div className="surface divide-y divide-border overflow-hidden">
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} mentions={mentions} hideChannel={hideChannel} onDeleted={handleDeleted} flat />
+        ))}
+      </div>
 
-      {loading ? (
-        <>
-          <PostCardSkeleton />
-          <PostCardSkeleton />
-        </>
-      ) : null}
+      {loading ? <PostCardSkeleton /> : null}
 
       {/* Sentinel: also the accessible affordance for keyboard users. */}
       <div ref={sentinel} aria-hidden className="h-px" />

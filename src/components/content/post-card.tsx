@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import {
-  BarChart3,
   Bookmark,
   Building2,
   EyeOff,
   Flag,
-  Link2,
   MessageCircle,
   MoreHorizontal,
   Pencil,
@@ -50,6 +48,8 @@ export interface PostCardProps {
   onDeleted?: (postId: string) => void;
   /** Shown to moderators and to the author. */
   onModerate?: (postId: string) => void;
+  /** No card of its own: the post is a row inside a shared timeline surface. */
+  flat?: boolean;
   className?: string;
 }
 
@@ -60,6 +60,7 @@ export function PostCard({
   variant = "default",
   onDeleted,
   onModerate,
+  flat = false,
   className,
 }: PostCardProps) {
   const [isPending, startTransition] = useTransition();
@@ -155,226 +156,221 @@ export function PostCard({
 
   const removed = post.moderation_status !== "published";
 
+  const actionClass =
+    "group/action inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] tabular-nums text-muted-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-[1.125rem] [&_svg]:transition-transform [&_svg]:duration-200 active:[&_svg]:scale-90";
+
   return (
     <article
       className={cn(
-        "surface animate-rise",
-        variant === "compact" ? "p-4" : "p-5",
-        removed && "border-dashed",
+        "animate-rise flex gap-3",
+        flat ? "px-4 py-4 transition-colors duration-200 hover:bg-muted/30 sm:px-5" : "surface",
+        !flat && (variant === "compact" ? "p-4" : "p-4 sm:p-5"),
+        removed && !flat && "border-dashed",
         className,
       )}
     >
-      {/* ---------------------------------------------------- header */}
-      <header className="flex items-start gap-3">
-        <Avatar
-          src={authorAvatar(post)}
-          name={authorName}
-          anonymous={isAnonymous}
-          seed={post.id}
-          size="md"
-        />
+      {/* ---------------------------------------------------- avatar rail */}
+      {authorUsername ? (
+        <Link href={`/u/${authorUsername}`} className="shrink-0 self-start" tabIndex={-1} aria-hidden>
+          <Avatar src={authorAvatar(post)} name={authorName} seed={post.id} size="md" />
+        </Link>
+      ) : (
+        <Avatar src={null} name={authorName} anonymous seed={post.id} size="md" className="self-start" />
+      )}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem]">
-            {authorUsername ? (
-              <Link href={`/u/${authorUsername}`} className="font-semibold hover:underline">
-                {authorName}
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
-                <EyeOff className="size-3.5" aria-hidden />
-                Anonymous
-              </span>
-            )}
+      <div className="min-w-0 flex-1">
+        {/* -------------------------------------------------- header */}
+        <header className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.9375rem] leading-tight">
+              {authorUsername ? (
+                <Link href={`/u/${authorUsername}`} className="font-semibold hover:underline">
+                  {authorName}
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <EyeOff className="size-3.5 text-muted-foreground" aria-hidden />
+                  Anonymous
+                </span>
+              )}
 
-            {authorUsername ? <span className="text-muted-foreground">@{authorUsername}</span> : null}
+              {authorUsername ? <span className="text-muted-foreground">@{authorUsername}</span> : null}
 
-            {isOwner ? (
-              <Badge variant="subtle" size="sm">
-                You
-              </Badge>
-            ) : null}
-
-            <span aria-hidden className="text-muted-foreground">
-              ·
-            </span>
-            <time dateTime={post.created_at} className="text-muted-foreground">
-              {relativeTime(post.created_at)}
-            </time>
-            {post.edited_at ? <span className="text-muted-foreground">(edited)</span> : null}
-          </div>
-
-          {!hideChannel ? (
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <Building2 className="size-3" aria-hidden />
-              <Link href={`/channels/${post.channel_slug}`} className="hover:text-foreground hover:underline">
-                {post.university_abbreviation ?? post.university_name}
-              </Link>
-              {post.campus_name ? <span>· {post.campus_name.replace(/ Campus$/, "")}</span> : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {post.category ? (
-            <Badge variant="outline" size="sm" className="hidden sm:inline-flex">
-              {CATEGORY_LABEL[post.category]}
-            </Badge>
-          ) : null}
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Post options">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {post.viewer_can_manage ? (
-                <>
-                  {/* Only the author may edit; moderators can remove but never rewrite. */}
-                  {isOwner ? (
-                    <DropdownMenuItem asChild>
-                      <Link href={`/p/${post.id}/edit`}>
-                        <Pencil /> Edit post
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : null}
-                  <ConfirmDialog
-                    trigger={
-                      <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
-                        <Trash2 /> {isOwner ? "Delete post" : "Remove post (moderator)"}
-                      </DropdownMenuItem>
-                    }
-                    title={isOwner ? "Delete this post?" : "Remove this post as a moderator?"}
-                    description="It will be removed from every feed. Moderation history is retained for safety."
-                    confirmLabel="Delete"
-                    loading={isPending}
-                    onConfirm={handleDelete}
-                  />
-                  <DropdownMenuSeparator />
-                </>
+              {isOwner ? (
+                <Badge variant="neutral" size="sm">
+                  You
+                </Badge>
               ) : null}
 
-              {!isAnonymous && post.author_id && !isOwner ? (
+              <span className="whitespace-nowrap text-muted-foreground">
+                <span aria-hidden>· </span>
+                {/* Relative time can tick over between the server render and hydration. */}
+                <time dateTime={post.created_at} suppressHydrationWarning>
+                  {relativeTime(post.created_at)}
+                </time>
+              </span>
+              {post.edited_at ? <span className="text-muted-foreground">(edited)</span> : null}
+            </div>
+
+            {!hideChannel || post.category ? (
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.8125rem] text-muted-foreground">
+                {!hideChannel ? (
+                  <>
+                    <Building2 className="size-3.5" aria-hidden />
+                    <Link href={`/channels/${post.channel_slug}`} className="hover:text-foreground hover:underline">
+                      {post.university_abbreviation ?? post.university_name}
+                      {post.campus_name ? ` · ${post.campus_name.replace(/ Campus$/, "")}` : ""}
+                    </Link>
+                  </>
+                ) : null}
+                {post.category ? (
+                  <Badge variant="neutral" size="sm" className="border-transparent">
+                    {CATEGORY_LABEL[post.category]}
+                  </Badge>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Post options">
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {post.viewer_can_manage ? (
+              <>
+                {/* Only the author may edit; moderators can remove but never rewrite. */}
+                {isOwner ? (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/p/${post.id}/edit`}>
+                      <Pencil /> Edit post
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
                 <ConfirmDialog
                   trigger={
                     <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
-                      <UserRoundX /> Block @{post.author_username}
+                      <Trash2 /> {isOwner ? "Delete post" : "Remove post (moderator)"}
                     </DropdownMenuItem>
                   }
-                  title={`Block @${post.author_username}?`}
-                  description="You will no longer see each other's posts or comments."
-                  confirmLabel="Block"
-                  onConfirm={handleBlock}
+                  title={isOwner ? "Delete this post?" : "Remove this post as a moderator?"}
+                  description="It will be removed from every feed. Moderation history is retained for safety."
+                  confirmLabel="Delete"
+                  loading={isPending}
+                  onConfirm={handleDelete}
                 />
-              ) : null}
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
 
-              <ReportDialog
-                targetType="post"
-                targetId={post.id}
+            {!isAnonymous && post.author_id && !isOwner ? (
+              <ConfirmDialog
                 trigger={
-                  <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
-                    <Flag /> Report post
+                  <DropdownMenuItem destructive onSelect={(event) => event.preventDefault()}>
+                    <UserRoundX /> Block @{post.author_username}
                   </DropdownMenuItem>
                 }
+                title={`Block @${post.author_username}?`}
+                description="You will no longer see each other's posts or comments."
+                confirmLabel="Block"
+                onConfirm={handleBlock}
               />
+            ) : null}
 
-              {onModerate && post.viewer_can_manage ? (
-                <DropdownMenuItem onSelect={() => onModerate(post.id)}>
-                  <ShieldAlert /> Moderation details
+            <ReportDialog
+              targetType="post"
+              targetId={post.id}
+              trigger={
+                <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
+                  <Flag /> Report post
                 </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+              }
+            />
 
-      {/* ---------------------------------------------------- body */}
-      {removed ? (
-        <div className="mt-3 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          This post is {post.moderation_status === "hidden" ? "hidden pending review" : "no longer visible"}.
-          {isOwner ? " Only you and moderators can see it." : post.viewer_can_manage ? " Only moderators can see it." : ""}
-        </div>
-      ) : null}
+            {onModerate && post.viewer_can_manage ? (
+              <DropdownMenuItem onSelect={() => onModerate(post.id)}>
+                <ShieldAlert /> Moderation details
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        </header>
 
-      <div className="mt-3">
-        <PostBody body={post.body} resolved={mentions} />
-      </div>
-
-      {post.media_path ? (
-        <div className="mt-3 overflow-hidden rounded-lg border border-border bg-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={post.media_path}
-            alt="Attached image"
-            width={post.media_width ?? undefined}
-            height={post.media_height ?? undefined}
-            loading="lazy"
-            decoding="async"
-            className="max-h-[28rem] w-full object-cover"
-          />
-        </div>
-      ) : null}
-
-      {post.poll ? <PollCard postId={post.id} poll={post.poll} /> : null}
-
-      {/* ---------------------------------------------------- actions */}
-      <footer className="mt-4 flex items-center gap-1 border-t border-border pt-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleLike}
-          aria-pressed={liked}
-          aria-label={liked ? `Unlike. ${likeCount} likes` : `Like. ${likeCount} likes`}
-          className={cn("gap-1.5", liked && "text-danger hover:text-danger")}
-        >
-          <HeartIcon filled={liked} />
-          <span className="tabular-nums">{compactNumber(likeCount)}</span>
-        </Button>
-
-        <Button asChild variant="ghost" size="sm" className="gap-1.5">
-          <Link href={`/p/${post.id}#comments`} aria-label={`${post.comment_count} comments`}>
-            <MessageCircle />
-            <span className="tabular-nums">{compactNumber(post.comment_count)}</span>
-          </Link>
-        </Button>
-
-        <Button variant="ghost" size="sm" onClick={handleShare} className="gap-1.5" aria-label="Share this post">
-          <Share2 />
-          <span className="hidden sm:inline">Share</span>
-        </Button>
-
-        {post.poll ? (
-          <span className="ml-1 hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-            <BarChart3 className="size-3" aria-hidden />
-            Poll
-          </span>
+        {/* -------------------------------------------------- body */}
+        {removed ? (
+          <div className="mt-3 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            This post is {post.moderation_status === "hidden" ? "hidden pending review" : "no longer visible"}.
+            {isOwner ? " Only you and moderators can see it." : post.viewer_can_manage ? " Only moderators can see it." : ""}
+          </div>
         ) : null}
 
-        <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
+        <div className="mt-2">
+          <PostBody body={post.body} resolved={mentions} />
+        </div>
+
+        {post.media_path ? (
+          <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.media_path}
+              alt="Attached image"
+              width={post.media_width ?? undefined}
+              height={post.media_height ?? undefined}
+              loading="lazy"
+              decoding="async"
+              className="max-h-[28rem] w-full object-cover"
+            />
+          </div>
+        ) : null}
+
+        {post.poll ? <PollCard postId={post.id} poll={post.poll} /> : null}
+
+        {/* -------------------------------------------------- actions */}
+        <footer className="-ml-2.5 mt-2 flex max-w-md items-center justify-between">
+          <Link
+            href={`/p/${post.id}#comments`}
+            aria-label={`${post.comment_count} comments`}
+            className={cn(actionClass, "hover:bg-info-subtle hover:text-info")}
+          >
+            <MessageCircle aria-hidden />
+            {compactNumber(post.comment_count)}
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLike}
+            aria-pressed={liked}
+            aria-label={liked ? `Unlike. ${likeCount} likes` : `Like. ${likeCount} likes`}
+            className={cn(actionClass, "hover:bg-danger-subtle hover:text-danger", liked && "text-danger")}
+          >
+            <HeartIcon filled={liked} />
+            {compactNumber(likeCount)}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Share this post"
+            className={cn(actionClass, "hover:bg-success-subtle hover:text-success")}
+          >
+            <Share2 aria-hidden />
+            <span className="hidden sm:inline">Share</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleSave}
             aria-pressed={saved}
             aria-label={saved ? "Remove from saved" : "Save privately"}
-            className={cn("gap-1.5", saved && "text-accent")}
+            className={cn(actionClass, "hover:bg-warning-subtle hover:text-warning", saved && "text-warning")}
           >
-            <Bookmark className={cn(saved && "fill-current")} />
+            <Bookmark className={cn(saved && "fill-current")} aria-hidden />
             <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleShare}
-            aria-label="Copy link to this post"
-            className="hidden sm:inline-flex"
-          >
-            <Link2 />
-          </Button>
-        </div>
-      </footer>
+          </button>
+        </footer>
+      </div>
     </article>
   );
 }
@@ -392,7 +388,7 @@ function HeartIcon({ filled }: { filled: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-4"
+      className={filled ? "animate-pop" : undefined}
       fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={filled ? 0 : 1.9}
