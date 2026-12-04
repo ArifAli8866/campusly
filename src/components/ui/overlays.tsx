@@ -39,7 +39,7 @@ export function DialogContent({
   side?: "center" | "right" | "left";
 }) {
   const placement = {
-    center: "left-1/2 top-1/2 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl data-[state=open]:animate-rise",
+    center: "left-1/2 top-1/2 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-3xl data-[state=open]:animate-rise",
     right: "right-0 top-0 h-full max-h-none w-full max-w-sm rounded-none data-[state=open]:animate-fade",
     left: "left-0 top-0 h-full max-h-none w-full max-w-sm rounded-none data-[state=open]:animate-fade",
   } as const;
@@ -109,7 +109,7 @@ export function ConfirmDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-950/45 backdrop-blur-[2px] data-[state=open]:animate-fade" />
-        <AlertDialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-pop)] data-[state=open]:animate-rise">
+        <AlertDialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-pop)] data-[state=open]:animate-rise">
           <AlertDialogPrimitive.Title className="text-[0.9375rem] font-semibold tracking-[-0.01em]">
             {title}
           </AlertDialogPrimitive.Title>
@@ -160,7 +160,7 @@ export function DropdownMenuContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[12rem] overflow-hidden rounded-xl border border-border bg-card p-1 shadow-[var(--shadow-pop)]",
+          "z-50 min-w-[12rem] overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-[var(--shadow-pop)]",
           "data-[state=open]:animate-rise",
           className,
         )}

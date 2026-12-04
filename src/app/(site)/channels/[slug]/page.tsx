@@ -19,7 +19,7 @@ import { JoinButton } from "@/components/content/join-button";
 import { Badge, Card } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { FEED_PAGE_SIZE, POST_CATEGORIES } from "@/lib/constants";
-import { compactNumber } from "@/lib/utils";
+import { compactNumber, pastelFrom } from "@/lib/utils";
 import { getCurrentContext } from "@/server/auth/context";
 import {
   getChannelOverview,
@@ -116,7 +116,7 @@ export default async function ChannelPage({
 
       {/* Community Banner */}
       <div className="surface overflow-hidden">
-        <div className="relative h-36 sm:h-48 w-full bg-ink-950">
+        <div className={`grain relative isolate h-32 w-full sm:h-44 ${pastelFrom(channel.university_name)}`}>
           {channel.banner_url || channel.university_banner_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -124,15 +124,12 @@ export default async function ChannelPage({
               alt=""
               className="size-full object-cover"
             />
-          ) : (
-            <div className="grid-canvas absolute inset-0 opacity-25" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/25 to-transparent" />
+          ) : null}
         </div>
 
         <div className="p-5 sm:p-6">
           <div className="-mt-14 sm:-mt-16 mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div className="flex size-18 sm:size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-card shadow-[var(--shadow-lift)]">
+            <div className="flex size-18 sm:size-20 items-center justify-center overflow-hidden relative rounded-3xl border-4 border-card bg-card shadow-[var(--shadow-lift)]">
               {channel.university_logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -141,7 +138,7 @@ export default async function ChannelPage({
                   className="size-full object-contain p-1.5"
                 />
               ) : (
-                <span className="flex size-full items-center justify-center bg-muted text-lg font-bold text-foreground">
+                <span className="flex size-full items-center justify-center bg-muted font-serif text-xl text-foreground">
                   {monogram}
                 </span>
               )}
@@ -157,10 +154,8 @@ export default async function ChannelPage({
           </div>
 
           <div className="flex flex-wrap items-baseline gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {channel.campus_name}
-            </h1>
-            <span className="text-base font-semibold text-accent">
+            <h1 className="text-title">{channel.campus_name}</h1>
+            <span className="text-base font-medium text-muted-foreground">
               {channel.university_abbreviation ?? channel.university_name}
             </span>
           </div>

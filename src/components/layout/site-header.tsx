@@ -1,113 +1,89 @@
 import Link from "next/link";
-import { Bell, LogIn, PenLine, Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 
-import { BRAND, LogoMark } from "@/components/brand";
+import { BRAND, BrandLockup } from "@/components/brand";
+import { AccountMenu, type AccountMenuUser } from "@/components/layout/account-menu";
 import { HeaderNav } from "@/components/layout/header-nav";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { AccountMenu } from "@/components/layout/account-menu";
+import { PUBLIC_NAV } from "@/components/layout/nav-config";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/primitives";
-import { APP_NAV, ACCOUNT_NAV, PUBLIC_NAV } from "@/components/layout/nav-config";
-import { getCurrentContext } from "@/server/auth/context";
 
 /**
- * One header for both shells.
+ * Signed-out header: one white pill floating over the page.
  *
- * Signed out it is the marketing header (Explore / Discover / How it works).
- * Signed in the same floating dock becomes the app navigation, and the right
- * side gains a real notification count read from the database — never a fake
- * badge or a hardcoded number.
+ * It is `fixed`, so a page may let its hero slide underneath it; the shell adds
+ * the top padding that every other page needs.
  */
-export async function SiteHeader({ variant }: { variant: "site" | "app" }) {
-  const context = await getCurrentContext();
-  const signedIn = Boolean(context);
-  const items = signedIn && variant === "app" ? APP_NAV : PUBLIC_NAV;
-
+export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl transition-all duration-200">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4">
-        <Link href={signedIn ? "/home" : "/"} className="flex items-center gap-2" aria-label={`${BRAND.name} home`}>
-          <LogoMark className="size-7" />
-          <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">{BRAND.name}</span>
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:top-4 sm:px-4">
+      <div className="dock pointer-events-auto mx-auto flex h-14 w-full max-w-[58rem] items-center gap-2 rounded-full pl-5 pr-2">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="mr-auto flex items-center md:mr-6">
+          <BrandLockup markClassName="size-7" />
         </Link>
 
-        {/* centred dock — the primary navigation from the reference design */}
-        <div className="pointer-events-none absolute inset-x-0 hidden justify-center md:flex">
-          <div className="pointer-events-auto">
-            <HeaderNav items={items} />
-          </div>
+        <div className="hidden md:mr-auto md:block">
+          <HeaderNav items={PUBLIC_NAV} />
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
-          {signedIn ? (
-            <>
-              <Button asChild variant="ghost" size="icon" aria-label="Search">
-                <Link href="/search">
-                  <Search />
-                </Link>
-              </Button>
+        <Link
+          href="/login"
+          className="hidden rounded-full px-3 py-2 text-[0.9375rem] text-foreground/75 transition-colors hover:text-foreground sm:block"
+        >
+          Log in
+        </Link>
+        <Button asChild>
+          <Link href="/signup">Join free</Link>
+        </Button>
 
-              <Button asChild variant="ghost" size="icon" className="relative" aria-label="Notifications">
-                <Link href="/notifications">
-                  <Bell />
-                  {context!.unreadCount > 0 ? (
-                    <Badge
-                      variant="accent"
-                      size="sm"
-                      className="absolute -right-0.5 -top-0.5 min-w-4 justify-center px-1 tabular-nums"
-                      aria-label={`${context!.unreadCount} unread notifications`}
-                    >
-                      {context!.unreadCount > 99 ? "99+" : context!.unreadCount}
-                    </Badge>
-                  ) : null}
-                </Link>
-              </Button>
+        <MobileMenu signedIn={false} navItems={PUBLIC_NAV} accountItems={[]} user={null} />
+      </div>
+    </header>
+  );
+}
 
-              <Button asChild size="sm" className="hidden md:inline-flex">
-                <Link href="/compose">
-                  <PenLine />
-                  Confess
-                </Link>
-              </Button>
+/** Signed in, small screens: a slim bar. The sidebar replaces it on desktop. */
+export function AppTopBar({ user, unread }: { user: AccountMenuUser; unread: number }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl lg:hidden">
+      <div className="flex h-14 items-center gap-1 px-4">
+        <Link href="/home" aria-label={`${BRAND.name} home`} className="mr-auto flex items-center">
+          <BrandLockup markClassName="size-7" />
+        </Link>
 
-              <AccountMenu
-                user={{
-                  displayName: context!.profile.displayName,
-                  username: context!.profile.username,
-                  avatarUrl: context!.profile.avatarUrl,
-                  role: context!.role,
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-                <Link href="/login">
-                  <LogIn />
-                  Log in
-                </Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link href="/signup">Join free</Link>
-              </Button>
-            </>
-          )}
+        <Button asChild variant="ghost" size="icon" aria-label="Search">
+          <Link href="/search">
+            <Search />
+          </Link>
+        </Button>
 
-          <MobileMenu
-            signedIn={signedIn}
-            navItems={items}
-            accountItems={ACCOUNT_NAV}
-            user={
-              signedIn
-                ? {
-                    displayName: context!.profile.displayName,
-                    username: context!.profile.username,
-                    avatarUrl: context!.profile.avatarUrl,
-                  }
-                : null
-            }
-          />
-        </div>
+        <Button asChild variant="ghost" size="icon" className="relative" aria-label="Notifications">
+          <Link href="/notifications">
+            <Bell />
+            {unread > 0 ? (
+              <span
+                className="absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[0.625rem] font-semibold leading-4 text-white"
+                aria-label={`${unread} unread notifications`}
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            ) : null}
+          </Link>
+        </Button>
+
+        <AccountMenu user={user} />
+      </div>
+    </header>
+  );
+}
+
+/** Signed in but still setting up: just the logo and a way out. */
+export function MinimalHeader({ user }: { user: AccountMenuUser }) {
+  return (
+    <header className="sticky top-0 z-40 bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4">
+        <BrandLockup markClassName="size-7" />
+        <AccountMenu user={user} />
       </div>
     </header>
   );

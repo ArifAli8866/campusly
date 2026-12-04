@@ -425,13 +425,68 @@ export function AuthShell({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className={cn("mx-auto w-full max-w-md px-4 py-12 sm:py-16")}>
-      <div className="surface p-6 sm:p-8">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em]">{title}</h1>
-        {subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p> : null}
-        <div className="mt-6">{children}</div>
+    <div className={cn("mx-auto grid w-full max-w-6xl items-stretch gap-6 px-4 pb-16 pt-4 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pt-8")}>
+      <div className="mx-auto flex w-full max-w-md flex-col justify-center py-4 lg:py-10">
+        <h1 className="text-display animate-rise">{title}</h1>
+        {subtitle ? (
+          <p className="animate-rise mt-3 text-[1.0625rem] leading-relaxed text-muted-foreground" style={{ animationDelay: "70ms" }}>
+            {subtitle}
+          </p>
+        ) : null}
+        <div className="animate-rise mt-8" style={{ animationDelay: "140ms" }}>
+          {children}
+        </div>
+        {footer ? <div className="mt-6 text-xs leading-relaxed text-muted-foreground">{footer}</div> : null}
       </div>
-      {footer ? <div className="mt-5 text-center text-xs text-muted-foreground">{footer}</div> : null}
+
+      <AuthArt />
+    </div>
+  );
+}
+
+/** The illustrated side of the sign-in screens. Decorative only. */
+function AuthArt() {
+  return (
+    <div className="panel grain relative hidden min-h-[36rem] bg-periwinkle p-10 lg:flex lg:flex-col" aria-hidden>
+      <p className="eyebrow">Campus, unfiltered</p>
+      <p className="text-title mt-4 max-w-[14ch]">Hear what your campus is really saying.</p>
+
+      <div className="relative mt-auto h-72">
+        <div
+          className="animate-float-slow absolute left-0 top-0 w-[72%] rounded-[1.5rem] bg-white p-5 shadow-[var(--shadow-block)]"
+          style={{ "--tilt": "-2deg" } as React.CSSProperties}
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-full bg-ink-950/8 text-sm font-semibold">?</span>
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                <EyeOff className="size-3.5" /> Anonymous
+              </p>
+              <p className="text-xs text-ink-950/55">Your campus · 2m</p>
+            </div>
+          </div>
+          <p className="mt-3 font-serif text-lg leading-snug">
+            Whoever left the notes for Calculus II in the library — you saved three of us today.
+          </p>
+        </div>
+
+        <div
+          className="animate-float absolute bottom-0 right-0 w-[62%] rounded-[1.5rem] bg-butter p-5 shadow-[var(--shadow-block)]"
+          style={{ "--tilt": "2.5deg" } as React.CSSProperties}
+        >
+          <p className="text-sm font-semibold">Best chai on campus?</p>
+          <div className="mt-3 space-y-2 text-[0.8125rem]">
+            <div className="relative overflow-hidden rounded-xl bg-white/60 px-3 py-2">
+              <span className="absolute inset-y-0 left-0 w-[64%] rounded-xl bg-white" />
+              <span className="relative flex justify-between"><span>Gate 2 dhaba</span><span>64%</span></span>
+            </div>
+            <div className="relative overflow-hidden rounded-xl bg-white/60 px-3 py-2">
+              <span className="absolute inset-y-0 left-0 w-[36%] rounded-xl bg-white" />
+              <span className="relative flex justify-between"><span>Main cafeteria</span><span>36%</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

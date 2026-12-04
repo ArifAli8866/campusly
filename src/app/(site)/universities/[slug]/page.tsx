@@ -8,7 +8,7 @@ import { FeedView } from "@/components/content/feed-view";
 import { JoinButton } from "@/components/content/join-button";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
-import { compactNumber, pluralize } from "@/lib/utils";
+import { compactNumber, pastelFrom, pluralize } from "@/lib/utils";
 import { getSessionUser } from "@/server/auth/session";
 import { getFeed, getMentionMaps, getUniversityBySlug, viewerScope } from "@/server/services/queries";
 
@@ -75,25 +75,22 @@ export default async function UniversityDetailPage({
       {/* University Hero Card */}
       <div className="surface overflow-hidden">
         {/* Banner */}
-        <div className="relative h-44 sm:h-56 w-full bg-ink-950">
+        <div className={`grain relative isolate h-40 w-full sm:h-52 ${pastelFrom(uni.slug)}`}>
           {uni.banner_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={uni.banner_url} alt="" className="size-full object-cover" />
-          ) : (
-            <div className="grid-canvas absolute inset-0 opacity-25" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-ink-950/20 to-transparent" />
+          ) : null}
         </div>
 
         {/* Info header */}
         <div className="p-6 sm:p-8">
           <div className="-mt-16 sm:-mt-20 mb-4 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex size-20 sm:size-24 items-center justify-center overflow-hidden rounded-3xl border-4 border-card bg-card shadow-[var(--shadow-lift)]">
+            <div className="flex size-20 sm:size-24 items-center justify-center overflow-hidden relative rounded-3xl border-4 border-card bg-card shadow-[var(--shadow-lift)]">
               {uni.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={uni.logo_url} alt={`${uni.name} logo`} className="size-full object-contain p-2" />
               ) : (
-                <span className="flex size-full items-center justify-center bg-muted text-xl font-bold text-foreground">
+                <span className="flex size-full items-center justify-center bg-muted font-serif text-2xl text-foreground">
                   {monogram}
                 </span>
               )}
@@ -112,7 +109,7 @@ export default async function UniversityDetailPage({
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{uni.name}</h1>
+              <h1 className="text-title">{uni.name}</h1>
               {uni.abbreviation ? (
                 <Badge variant="subtle" size="md">
                   {uni.abbreviation}

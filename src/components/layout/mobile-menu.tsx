@@ -70,7 +70,7 @@ export function MobileMenu({
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                        "flex items-center gap-3 rounded-full px-4 py-3 text-[0.9375rem] font-medium transition-colors",
                         active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
@@ -86,7 +86,7 @@ export function MobileMenu({
               <Link
                 href="/community-guidelines"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex items-center gap-3 rounded-full px-4 py-3 text-[0.9375rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <ShieldCheck className="size-4" aria-hidden />
                 Community guidelines

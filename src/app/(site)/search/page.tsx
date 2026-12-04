@@ -54,7 +54,7 @@ export default async function SearchPage({
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-12">
       {/* Header */}
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+        <h1 className="text-title">
           Search {BRAND.name}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

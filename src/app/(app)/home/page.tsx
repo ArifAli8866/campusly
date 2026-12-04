@@ -4,9 +4,8 @@ import { Compass, Flame, Layers, Sparkles } from "lucide-react";
 
 import { Composer, type ComposerChannel } from "@/components/content/composer";
 import { FeedView } from "@/components/content/feed-view";
-import { Badge, EmptyState } from "@/components/ui/primitives";
+import { EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/layout/page-header";
 import { FEED_PAGE_SIZE } from "@/lib/constants";
 import { compactNumber } from "@/lib/utils";
 import { requireOnboarded } from "@/server/auth/context";
@@ -49,15 +48,19 @@ export default async function HomePage() {
 
   const joinedAny = composerChannels.length > 0;
 
+  const firstName = context.profile.displayName.split(" ")[0];
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="mx-auto w-full max-w-[68rem] px-4 py-6 sm:px-6 lg:py-8">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {/* ---------------------------------------------------------- main column */}
-        <div className="min-w-0 space-y-5">
-          <PageHeader
-            title={`Hello, ${context.profile.displayName.split(" ")[0]}`}
-            description="Everything from the communities you have joined, newest first."
-          />
+        <div className="mx-auto w-full min-w-0 max-w-[42rem] space-y-5">
+          <header>
+            <h1 className="text-heading">Hello, {firstName}</h1>
+            <p className="mt-1 text-[0.9375rem] text-muted-foreground">
+              The latest from the communities you&rsquo;ve joined.
+            </p>
+          </header>
 
           {joinedAny ? (
             <Composer
@@ -74,7 +77,7 @@ export default async function HomePage() {
             <EmptyState
               icon={Layers}
               title="You have not joined a community yet"
-              description="Join your campus community to see its posts here and to publish your first confession."
+              description="Join your campus community to see its posts here and to publish your first post."
               action={
                 <Button asChild>
                   <Link href="/explore">
@@ -98,67 +101,104 @@ export default async function HomePage() {
         </div>
 
         {/* -------------------------------------------------------------- sidebar */}
-        <aside className="hidden space-y-4 lg:block">
-          {highlights.length > 0 ? (
-            <section className="surface p-4">
-              <h2 className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
-                <Sparkles className="size-3.5 text-accent" aria-hidden />
-                Highlights this week
-              </h2>
-              <ul className="mt-3 space-y-3">
-                {highlights.map((post) => (
-                  <li key={post.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
-                    <Link href={`/p/${post.id}`} className="line-clamp-2 text-[0.8125rem] leading-snug hover:text-accent">
-                      {post.body}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {compactNumber(post.like_count)} likes · {compactNumber(post.comment_count)} comments
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+        <aside className="hidden xl:block">
+          <div className="sticky top-8 space-y-4">
+            {myChannels.length > 0 ? (
+              <section className="rounded-3xl bg-mint p-5 text-ink-950">
+                <h2 className="eyebrow">Your communities</h2>
+                <ul className="mt-3 space-y-1">
+                  {myChannels.slice(0, 5).map((channel) => (
+                    <li key={channel.channel_id}>
+                      <Link
+                        href={`/channels/${channel.channel_slug}`}
+                        className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-sm transition-colors duration-200 hover:bg-white/50"
+                      >
+                        <span className="truncate font-medium">
+                          {channel.university_abbreviation ?? channel.university_name}
+                        </span>
+                        <span className="shrink-0 truncate text-[0.8125rem] text-ink-950/60">
+                          {channel.campus_name.replace(/ Campus$/, "")}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/joined" className="mt-3 inline-block text-[0.8125rem] font-medium underline-offset-4 hover:underline">
+                  See all
+                </Link>
+              </section>
+            ) : null}
 
-          {topics.length > 0 ? (
-            <section className="surface p-4">
-              <h2 className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
-                <Flame className="size-3.5 text-accent" aria-hidden />
-                Trending topics
-              </h2>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {topics.map((topic) => (
-                  <Link key={topic.topic} href={`/search?q=${encodeURIComponent(topic.topic)}&scope=posts`}>
-                    <Badge variant="outline" className="hover:border-border-strong">
-                      {topic.topic}
-                      <span className="text-muted-foreground">{topic.post_count}</span>
-                    </Badge>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ) : null}
+            {topics.length > 0 ? (
+              <section className="surface p-5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Flame className="size-4" aria-hidden />
+                  Trending topics
+                </h2>
+                <ul className="mt-3 space-y-0.5">
+                  {topics.slice(0, 6).map((topic) => (
+                    <li key={topic.topic}>
+                      <Link
+                        href={`/search?q=${encodeURIComponent(topic.topic)}&scope=posts`}
+                        className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-sm transition-colors duration-200 hover:bg-muted"
+                      >
+                        <span className="truncate">{topic.topic}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {compactNumber(topic.post_count)} posts
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
-          {recommended.length > 0 ? (
-            <section className="surface p-4">
-              <h2 className="text-[0.8125rem] font-semibold">Communities you might like</h2>
-              <ul className="mt-3 space-y-3">
-                {recommended.map((channel) => (
-                  <li key={channel.channel_id}>
-                    <Link href={`/channels/${channel.channel_slug}`} className="block hover:text-accent">
-                      <span className="block truncate text-[0.8125rem] font-medium">{channel.university_name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {channel.campus_name} · {compactNumber(channel.member_count)} members
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Button asChild variant="ghost" size="sm" className="mt-3 w-full">
-                <Link href="/explore">Browse all communities</Link>
-              </Button>
-            </section>
-          ) : null}
+            {highlights.length > 0 ? (
+              <section className="surface p-5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Sparkles className="size-4" aria-hidden />
+                  Highlights this week
+                </h2>
+                <ul className="mt-3 space-y-3.5">
+                  {highlights.map((post) => (
+                    <li key={post.id}>
+                      <Link href={`/p/${post.id}`} className="group block">
+                        <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug group-hover:underline">
+                          {post.body}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {compactNumber(post.like_count)} likes · {compactNumber(post.comment_count)} comments
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {recommended.length > 0 ? (
+              <section className="surface p-5">
+                <h2 className="text-sm font-semibold">Communities you might like</h2>
+                <ul className="mt-3 space-y-3">
+                  {recommended.map((channel) => (
+                    <li key={channel.channel_id}>
+                      <Link href={`/channels/${channel.channel_slug}`} className="group block">
+                        <span className="block truncate text-sm font-medium group-hover:underline">
+                          {channel.university_name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {channel.campus_name} · {compactNumber(channel.member_count)} members
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="subtle" size="sm" className="mt-4 w-full">
+                  <Link href="/explore">Browse all communities</Link>
+                </Button>
+              </section>
+            ) : null}
+          </div>
         </aside>
       </div>
     </div>

@@ -59,7 +59,7 @@ export default async function ExplorePage({
           <TrendingUp className="size-3 text-accent" />
           <span>Across All Campuses</span>
         </Badge>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+        <h1 className="text-title">
           Explore Discussions
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">

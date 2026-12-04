@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Newsreader } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { BRAND } from "@/components/brand";
@@ -7,6 +8,16 @@ import { TooltipProvider } from "@/components/ui/overlays";
 import { env } from "@/lib/env";
 
 import "./globals.css";
+
+// Sans for the interface, serif for headlines. Both are self-hosted by Next at
+// build time, so there is no request to a font CDN from the browser.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
@@ -60,8 +71,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0d" },
+    { media: "(prefers-color-scheme: light)", color: "#fcf9f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#100f0e" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -70,7 +81,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${newsreader.variable}`}>
       <body className="min-h-dvh antialiased">
         <ThemeProvider>
           <TooltipProvider>
@@ -82,12 +93,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </a>
             {children}
             <Toaster
-              position="bottom-center"
+              position="top-center"
               closeButton
               toastOptions={{
                 classNames: {
                   toast:
-                    "!rounded-xl !border !border-border !bg-card !text-foreground !shadow-[var(--shadow-pop)] !text-[0.8125rem]",
+                    "!rounded-2xl !border !border-border !bg-card !text-foreground !shadow-[var(--shadow-pop)] !text-[0.8125rem]",
                   description: "!text-muted-foreground",
                 },
               }}

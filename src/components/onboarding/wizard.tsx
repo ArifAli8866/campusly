@@ -293,7 +293,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <Badge variant="outline">
                 <IdCard className="size-3" aria-hidden /> Step 1
               </Badge>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em]">Who are you on Campusly?</h1>
+              <h1 className="text-title mt-3">Who are you on Campusly?</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 Your display name and username are only shown on posts you choose to publish publicly.
               </p>
@@ -366,7 +366,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <Badge variant="outline">
                 <GraduationCap className="size-3" aria-hidden /> Step 2
               </Badge>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em]">Where do you study?</h1>
+              <h1 className="text-title mt-3">Where do you study?</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 We use this to recommend your campus community. Nothing here is shown publicly unless you choose a
                 public profile.
@@ -505,7 +505,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <Badge variant="outline">
                 <Palette className="size-3" aria-hidden /> Step 3
               </Badge>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em]">How should your profile behave?</h1>
+              <h1 className="text-title mt-3">How should your profile behave?</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 You can change every one of these settings later.
               </p>
@@ -627,7 +627,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <Badge variant="outline">
                 <Sparkles className="size-3" aria-hidden /> Step 4
               </Badge>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em]">Join a few communities</h1>
+              <h1 className="text-title mt-3">Join a few communities</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 Recommended from your university, campus and city. You can skip this and join later.
               </p>

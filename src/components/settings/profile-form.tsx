@@ -195,7 +195,7 @@ export function ProfileSettingsForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* ----------------------------------------------------------- images */}
       <Card className="overflow-hidden">
-        <div className="relative h-32 bg-gradient-to-br from-accent/25 via-muted to-muted sm:h-40">
+        <div className="relative h-32 bg-periwinkle sm:h-40">
           {values.bannerUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={values.bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />

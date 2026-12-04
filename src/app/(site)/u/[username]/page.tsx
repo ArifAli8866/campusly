@@ -11,7 +11,7 @@ import {
 
 import { BRAND } from "@/components/brand";
 import { PostCard } from "@/components/content/post-card";
-import { Avatar, Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { Avatar, Badge, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { compactNumber } from "@/lib/utils";
 import {
@@ -70,133 +70,113 @@ export default async function UserProfilePage({
   const displayedPosts = activeTab === "confessions" ? confessions : posts;
   const mentionMaps = await getMentionMaps(scope, { postIds: displayedPosts.map((p) => p.id) });
 
+  const tints = ["bg-sky", "bg-periwinkle", "bg-mint", "bg-butter", "bg-peach", "bg-rose"] as const;
+  const tint = tints[[...profile.username].reduce((sum, char) => sum + char.charCodeAt(0), 0) % tints.length]!;
+  const tabClass = (active: boolean) =>
+    `flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-[0.9375rem] transition-colors duration-200 ${
+      active
+        ? "border-foreground font-semibold text-foreground"
+        : "border-transparent text-muted-foreground hover:text-foreground"
+    }`;
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:py-10">
-      {/* Profile Header Surface */}
-      <div className="surface overflow-hidden">
-        {/* Banner */}
-        <div className="relative h-32 sm:h-44 w-full bg-ink-950">
+    <div className="mx-auto w-full max-w-[44rem] px-4 py-4 sm:px-6 lg:py-8">
+      {/* ------------------------------------------------------------ header */}
+      <div className="animate-rise">
+        <div className={`panel grain h-36 sm:h-48 ${tint}`}>
           {profile.banner_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.banner_url} alt="" className="size-full object-cover" />
-          ) : (
-            <div className="grid-canvas absolute inset-0 opacity-25" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent" />
+          ) : null}
         </div>
 
-        {/* Profile Card Body */}
-        <div className="p-5 sm:p-6">
-          <div className="-mt-14 sm:-mt-16 mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="px-2 sm:px-4">
+          <div className="-mt-12 flex items-end justify-between gap-3 sm:-mt-14">
             <Avatar
               src={profile.avatar_url}
               name={profile.display_name}
               size="xl"
-              className="size-20 sm:size-24 border-4 border-card bg-card shadow-[var(--shadow-lift)]"
+              className="relative size-24 text-2xl ring-4 ring-background sm:size-28"
             />
 
             {isOwner ? (
-              <Button asChild size="sm" variant="outline">
-                <Link href="/onboarding">Edit Profile</Link>
+              <Button asChild variant="outline">
+                <Link href="/settings/profile">Edit profile</Link>
               </Button>
             ) : null}
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                {profile.display_name}
-              </h1>
-              <span className="text-sm text-muted-foreground">@{profile.username}</span>
-            </div>
+          <h1 className="text-title mt-4">{profile.display_name}</h1>
+          <p className="mt-0.5 text-[0.9375rem] text-muted-foreground">@{profile.username}</p>
 
-            {/* University & Degree info */}
-            <div className="mt-2 flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm text-muted-foreground">
-              {profile.university_name ? (
-                <span className="flex items-center gap-1 font-medium text-foreground">
-                  <GraduationCap className="size-4 text-accent" />
-                  {profile.university_slug ? (
-                    <Link href={`/universities/${profile.university_slug}`} className="hover:underline">
-                      {profile.university_abbreviation ?? profile.university_name}
-                    </Link>
-                  ) : (
-                    profile.university_abbreviation ?? profile.university_name
-                  )}
-                  {profile.campus_name ? ` · ${profile.campus_name.replace(/ Campus$/, "")}` : ""}
-                </span>
-              ) : null}
+          {profile.bio ? <p className="mt-4 max-w-xl text-[1.0625rem] leading-relaxed">{profile.bio}</p> : null}
 
-              {profile.department || profile.degree_program ? (
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  • {profile.degree_program || profile.department}
-                </span>
-              ) : null}
-
-              {profile.graduation_year ? (
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <Calendar className="size-3.5" /> Class of {profile.graduation_year}
-                </span>
-              ) : null}
-            </div>
-
-            {/* Bio */}
-            {profile.bio ? (
-              <p className="mt-3 text-sm leading-relaxed text-foreground max-w-2xl">{profile.bio}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            {profile.university_name ? (
+              <span className="flex items-center gap-1.5">
+                <GraduationCap className="size-4" aria-hidden />
+                {profile.university_slug ? (
+                  <Link href={`/universities/${profile.university_slug}`} className="text-foreground hover:underline">
+                    {profile.university_abbreviation ?? profile.university_name}
+                  </Link>
+                ) : (
+                  <span className="text-foreground">{profile.university_abbreviation ?? profile.university_name}</span>
+                )}
+                {profile.campus_name ? ` · ${profile.campus_name.replace(/ Campus$/, "")}` : ""}
+              </span>
             ) : null}
 
-            {/* Interests badges */}
-            {profile.interests && profile.interests.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {profile.interests.map((interest) => (
-                  <Badge key={interest} variant="neutral" size="sm">
-                    #{interest}
-                  </Badge>
-                ))}
-              </div>
+            {profile.department || profile.degree_program ? (
+              <span>{profile.degree_program || profile.department}</span>
             ) : null}
 
-            {/* Stats row */}
-            <div className="mt-5 flex items-center gap-5 border-t border-border pt-4 text-xs sm:text-sm">
-              <span className="text-muted-foreground">
-                <strong className="text-foreground font-semibold">{compactNumber(profile.public_post_count)}</strong>{" "}
-                public posts
+            {profile.graduation_year ? (
+              <span className="flex items-center gap-1.5">
+                <Calendar className="size-4" aria-hidden /> Class of {profile.graduation_year}
               </span>
-              <span className="text-muted-foreground">
-                <strong className="text-foreground font-semibold">{compactNumber(profile.channels_joined)}</strong>{" "}
-                communities
-              </span>
-            </div>
+            ) : null}
           </div>
+
+          {profile.interests && profile.interests.length > 0 ? (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {profile.interests.map((interest) => (
+                <Badge key={interest} variant="neutral" size="lg" className="border-transparent">
+                  {interest}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+
+          <dl className="mt-6 flex gap-8">
+            <div>
+              <dd className="font-serif text-3xl leading-none tracking-[-0.02em]">
+                {compactNumber(profile.public_post_count)}
+              </dd>
+              <dt className="mt-1 text-[0.8125rem] text-muted-foreground">Public posts</dt>
+            </div>
+            <div>
+              <dd className="font-serif text-3xl leading-none tracking-[-0.02em]">
+                {compactNumber(profile.channels_joined)}
+              </dd>
+              <dt className="mt-1 text-[0.8125rem] text-muted-foreground">Communities</dt>
+            </div>
+          </dl>
         </div>
       </div>
 
-      {/* Tabs: Public Posts vs (if owner) My Confessions */}
+      {/* -------------------------------------------------------------- tabs */}
       <div className="mt-8">
-        <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-          <Link
-            href={`/u/${profile.username}?tab=posts`}
-            className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-              activeTab === "posts"
-                ? "bg-primary text-primary-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <MessageSquare className="size-3.5" />
-            Public Posts ({compactNumber(profile.public_post_count)})
+        <div className="no-scrollbar flex items-center gap-6 overflow-x-auto border-b border-border px-2 sm:px-4">
+          <Link href={`/u/${profile.username}?tab=posts`} className={tabClass(activeTab === "posts")}>
+            <MessageSquare className="size-4" aria-hidden />
+            Posts
           </Link>
 
           {isOwner ? (
-            <Link
-              href={`/u/${profile.username}?tab=confessions`}
-              className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-                activeTab === "confessions"
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <EyeOff className="size-3.5 text-accent" />
-              My Anonymous Confessions
-              <Badge variant="subtle" size="sm" className="ml-1">
+            <Link href={`/u/${profile.username}?tab=confessions`} className={tabClass(activeTab === "confessions")}>
+              <EyeOff className="size-4" aria-hidden />
+              My anonymous posts
+              <Badge variant="neutral" size="sm">
                 Only you
               </Badge>
             </Link>
@@ -205,7 +185,7 @@ export default async function UserProfilePage({
 
         {/* Tab Description note */}
         {activeTab === "confessions" ? (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-accent-subtle/60 p-3 text-xs text-accent">
+          <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-butter px-4 py-3 text-[0.8125rem] text-ink-950">
             <Lock className="size-4 shrink-0" />
             <span>
               This list is private to you. Other students cannot see this tab or trace these confessions to your profile.
@@ -220,13 +200,13 @@ export default async function UserProfilePage({
               <PostCard key={post.id} post={post} mentions={mentionMaps.flat} />
             ))
           ) : (
-            <Card className="p-8 text-center">
+            <>
               <EmptyState
                 icon={activeTab === "confessions" ? EyeOff : MessageSquare}
-                title={activeTab === "confessions" ? "No anonymous confessions" : "No public posts yet"}
+                title={activeTab === "confessions" ? "No anonymous posts yet" : "No public posts yet"}
                 description={
                   activeTab === "confessions"
-                    ? "Confessions you share anonymously will be listed here privately for your reference."
+                    ? "Posts you share anonymously are listed here, privately, for your reference."
                     : `${profile.display_name} hasn't posted anything publicly yet.`
                 }
                 action={
@@ -237,7 +217,7 @@ export default async function UserProfilePage({
                   ) : undefined
                 }
               />
-            </Card>
+            </>
           )}
         </div>
       </div>

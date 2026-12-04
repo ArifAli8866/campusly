@@ -20,7 +20,7 @@ import { cn, hueFrom, initials } from "@/lib/utils";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-2xl border border-border/80 bg-card text-card-foreground shadow-[var(--shadow-soft)] transition-all duration-200", className)}
+      className={cn("rounded-3xl border border-border bg-card text-card-foreground shadow-[var(--shadow-soft)]", className)}
       {...props}
     />
   );
@@ -113,7 +113,7 @@ export function Avatar({
   return (
     <AvatarPrimitive.Root
       className={cn(
-        "relative flex shrink-0 overflow-hidden rounded-full border border-border bg-muted",
+        "relative flex shrink-0 overflow-hidden rounded-full bg-muted ring-1 ring-black/5",
         sizes[size],
         className,
       )}
@@ -130,7 +130,7 @@ export function Avatar({
         style={
           anonymous
             ? undefined
-            : { backgroundColor: `hsl(${hue} 72% 88%)`, color: `hsl(${hue} 55% 26%)` }
+            : { backgroundColor: `hsl(${hue} 70% 86%)`, color: `hsl(${hue} 45% 22%)` }
         }
       >
         {anonymous ? (
@@ -190,7 +190,7 @@ export const Switch = React.forwardRef<
     className={cn(
       "peer inline-flex h-[1.375rem] w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-      "disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-accent data-[state=unchecked]:bg-border-strong",
+      "disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong",
       className,
     )}
     {...props}
@@ -218,17 +218,17 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border-strong/70 bg-card/60 px-6 py-12 text-center",
         className,
       )}
     >
       {Icon ? (
-        <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+        <span className="flex size-12 items-center justify-center rounded-full bg-butter text-ink-950">
           <Icon className="size-5" aria-hidden />
         </span>
       ) : null}
       <div className="space-y-1">
-        <p className="text-[0.9375rem] font-semibold">{title}</p>
+        <p className="font-serif text-xl tracking-[-0.02em]">{title}</p>
         {description ? (
           <p className="mx-auto max-w-sm text-sm text-muted-foreground">{description}</p>
         ) : null}

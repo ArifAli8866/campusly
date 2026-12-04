@@ -4,7 +4,7 @@ import { Building2, MapPin, MessageSquare, Users } from "lucide-react";
 import { JoinButton } from "@/components/content/join-button";
 import { Badge } from "@/components/ui/primitives";
 import type { UniversityCard as UniversityCardData } from "@/lib/db/types";
-import { cn, compactNumber, pluralize } from "@/lib/utils";
+import { cn, compactNumber, pastelFrom, pluralize } from "@/lib/utils";
 
 /**
  * University card for the discovery grid.
@@ -31,11 +31,11 @@ export function UniversityCard({
     .toUpperCase();
 
   return (
-    <article className={cn("surface group flex flex-col overflow-hidden", className)}>
+    <article className={cn("surface lift group flex flex-col overflow-hidden", className)}>
       {/* banner */}
       <Link
         href={`/universities/${university.slug}`}
-        className="relative block h-24 overflow-hidden bg-ink-950"
+        className={cn("relative block h-24 overflow-hidden", pastelFrom(university.slug))}
         aria-label={`${university.name} — open university page`}
       >
         {university.banner_url ? (
@@ -46,13 +46,10 @@ export function UniversityCard({
             loading={priority ? "eager" : "lazy"}
             className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-        ) : (
-          <span className="grid-canvas absolute inset-0 opacity-20" aria-hidden />
-        )}
-        <span className="absolute inset-0 bg-gradient-to-t from-ink-950/70 to-transparent" aria-hidden />
+        ) : null}
 
         {university.is_featured ? (
-          <Badge variant="accent" size="sm" className="absolute right-3 top-3">
+          <Badge variant="solid" size="sm" className="absolute right-3 top-3">
             Featured
           </Badge>
         ) : null}
@@ -61,13 +58,13 @@ export function UniversityCard({
       <div className="flex flex-1 flex-col p-5 pt-0">
         {/* logo / monogram */}
         <div className="-mt-7 mb-3 flex items-end justify-between gap-3">
-          <span className="flex size-14 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-card shadow-[var(--shadow-soft)]">
+          <span className="relative flex size-14 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-card shadow-[var(--shadow-soft)]">
             {university.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={university.logo_url} alt={`${university.name} logo`} className="size-full object-contain p-1" />
             ) : (
               <span
-                className="flex size-full items-center justify-center rounded-xl bg-muted text-sm font-semibold tracking-tight text-foreground"
+                className="flex size-full items-center justify-center rounded-xl bg-muted font-serif text-base text-foreground"
                 aria-hidden
               >
                 {monogram}
@@ -84,7 +81,7 @@ export function UniversityCard({
           />
         </div>
 
-        <h3 className="text-[0.9375rem] font-semibold leading-snug">
+        <h3 className="font-serif text-xl leading-snug tracking-[-0.02em]">
           <Link href={`/universities/${university.slug}`} className="hover:underline">
             {university.name}
           </Link>

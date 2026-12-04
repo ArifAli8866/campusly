@@ -4,7 +4,21 @@
  * component: a component is a function, and functions cannot cross the
  * server → client boundary — the client modules look the name up in ICONS.
  */
-import { Bell, Bookmark, Compass, FileEdit, Home, Layers, PenLine, Search, ShieldCheck, Users } from "lucide-react";
+import {
+  Bell,
+  Bookmark,
+  Compass,
+  FileEdit,
+  Home,
+  Layers,
+  LayoutDashboard,
+  PenLine,
+  Search,
+  Settings,
+  ShieldCheck,
+  User,
+  Users,
+} from "lucide-react";
 
 export type NavIcon =
   | "home"
@@ -16,7 +30,10 @@ export type NavIcon =
   | "drafts"
   | "compose"
   | "users"
-  | "shield";
+  | "shield"
+  | "user"
+  | "settings"
+  | "admin";
 
 export const ICONS = {
   home: Home,
@@ -29,6 +46,9 @@ export const ICONS = {
   compose: PenLine,
   users: Users,
   shield: ShieldCheck,
+  user: User,
+  settings: Settings,
+  admin: LayoutDashboard,
 } as const satisfies Record<NavIcon, unknown>;
 
 export interface NavItem {
@@ -37,6 +57,8 @@ export interface NavItem {
   icon: NavIcon;
   /** Match nested routes (`/universities/foo`) as well as the exact path. */
   matchNested?: boolean;
+  /** Small count shown next to the label, e.g. unread notifications. */
+  badge?: number;
 }
 
 /** The public marketing navigation, rendered inside the floating dock. */
@@ -44,7 +66,29 @@ export const PUBLIC_NAV: NavItem[] = [
   { href: "/universities", label: "Universities", icon: "compass", matchNested: true },
   { href: "/discover", label: "Students", icon: "users" },
   { href: "/#how-it-works", label: "How it works", icon: "layers" },
+  { href: "/#privacy", label: "Privacy", icon: "shield" },
 ];
+
+/**
+ * The signed-in sidebar: everything a student uses, in one list, in the order
+ * they reach for it.
+ */
+export function sidebarNav(user: { username: string; role: "user" | "moderator" | "admin"; unread: number }): NavItem[] {
+  const items: NavItem[] = [
+    { href: "/home", label: "Home", icon: "home" },
+    { href: "/explore", label: "Explore", icon: "compass" },
+    { href: "/joined", label: "Communities", icon: "layers" },
+    { href: "/search", label: "Search", icon: "search" },
+    { href: "/notifications", label: "Notifications", icon: "bell", badge: user.unread },
+    { href: "/saved", label: "Saved", icon: "bookmark" },
+    { href: "/drafts", label: "Drafts", icon: "drafts" },
+    { href: `/u/${user.username}`, label: "Profile", icon: "user" },
+    { href: "/settings", label: "Settings", icon: "settings", matchNested: true },
+  ];
+  if (user.role !== "user") items.push({ href: "/moderation", label: "Moderation", icon: "shield", matchNested: true });
+  if (user.role === "admin") items.push({ href: "/admin", label: "Admin", icon: "admin", matchNested: true });
+  return items;
+}
 
 /** Signed-in primary navigation. */
 export const APP_NAV: NavItem[] = [

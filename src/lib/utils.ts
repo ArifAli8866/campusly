@@ -27,6 +27,13 @@ export function hueFrom(seed: string): number {
   return hash;
 }
 
+const PASTELS = ["bg-sky", "bg-periwinkle", "bg-mint", "bg-butter", "bg-peach", "bg-rose"] as const;
+
+/** A stable pastel background class for a seed (a slug, a username…). */
+export function pastelFrom(seed: string): (typeof PASTELS)[number] {
+  return PASTELS[hueFrom(seed) % PASTELS.length]!;
+}
+
 /** Relative timestamps without pulling a locale bundle. */
 export function relativeTime(value: string | Date): string {
   const date = typeof value === "string" ? new Date(value) : value;
